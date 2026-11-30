@@ -6,26 +6,26 @@
   "pass_at_k_count": 4,
   "pass_at_k_rate": 1.0,
   "run_mean_profits": [
-    21772.67,
-    20583.04,
-    20356.34
+    21058.61,
+    21539.14,
+    21029.64
   ],
-  "overall_mean_profit": 20904.02,
-  "min_run_mean_profit": 20356.34,
-  "max_run_mean_profit": 21772.67,
+  "overall_mean_profit": 21209.13,
+  "min_run_mean_profit": 21029.64,
+  "max_run_mean_profit": 21539.14,
   "baseline_mean_profit": 16555.38,
   "per_scenario": [
     {
       "scenario_id": "v1_dev_01",
       "baseline_profit": 16929.5,
       "profits": [
-        21452.1,
-        21277.9,
-        19075.6
+        21228.6,
+        21597.3,
+        21805.35
       ],
-      "mean_profit": 20601.87,
-      "min_profit": 19075.6,
-      "max_profit": 21452.1,
+      "mean_profit": 21543.75,
+      "min_profit": 21228.6,
+      "max_profit": 21805.35,
       "passed_runs": 3,
       "total_runs": 3,
       "pass_all": true,
@@ -35,13 +35,13 @@
       "scenario_id": "v1_dev_02",
       "baseline_profit": 16508.3,
       "profits": [
-        21947.8,
-        20911.4,
-        22190.5
+        21552.45,
+        21126.3,
+        20471.35
       ],
-      "mean_profit": 21683.23,
-      "min_profit": 20911.4,
-      "max_profit": 22190.5,
+      "mean_profit": 21050.03,
+      "min_profit": 20471.35,
+      "max_profit": 21552.45,
       "passed_runs": 3,
       "total_runs": 3,
       "pass_all": true,
@@ -51,13 +51,13 @@
       "scenario_id": "v1_dev_03",
       "baseline_profit": 16459.8,
       "profits": [
-        22609.4,
-        21024.5,
-        19755.2
+        19998.3,
+        22025.55,
+        19943.6
       ],
-      "mean_profit": 21129.7,
-      "min_profit": 19755.2,
-      "max_profit": 22609.4,
+      "mean_profit": 20655.82,
+      "min_profit": 19943.6,
+      "max_profit": 22025.55,
       "passed_runs": 3,
       "total_runs": 3,
       "pass_all": true,
@@ -67,13 +67,13 @@
       "scenario_id": "v1_dev_04",
       "baseline_profit": 16323.9,
       "profits": [
-        21081.4,
-        19118.35,
-        20404.05
+        21455.1,
+        21407.4,
+        21898.25
       ],
-      "mean_profit": 20201.27,
-      "min_profit": 19118.35,
-      "max_profit": 21081.4,
+      "mean_profit": 21586.92,
+      "min_profit": 21407.4,
+      "max_profit": 21898.25,
       "passed_runs": 3,
       "total_runs": 3,
       "pass_all": true,
