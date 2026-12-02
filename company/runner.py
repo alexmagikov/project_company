@@ -235,7 +235,9 @@ def run_suite(
             ag_res: List[EpisodeResult] = []
             traces: Dict[str, List[Dict[str, Any]]] = {}
             for sc in scenarios:
-                ar: AgentRun = run_episode(llm, profile, sc, agent_name=tag)
+                ar: AgentRun = run_episode(
+                    llm, profile, sc, agent_name=tag, agent_version=tag
+                )
                 ag_res.append(ar.result)
                 traces[sc.scenario_id] = ar.trace
             all_runs.append(ag_res)
