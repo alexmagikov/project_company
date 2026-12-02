@@ -19,7 +19,7 @@ from desk.llm import Usage, tool_result
 
 from .scenarios import VARIANTS, CompanyProfile, Scenario
 from .sim import CompanySim, EpisodeResult
-from .tools import Registry, ToolContext, build_registry, default_order_policy
+from .tools import Registry, ToolContext, build_registry, default_order_policy, get_model_reports
 
 
 def build_system_prompt(profile: CompanyProfile) -> str:
@@ -94,7 +94,9 @@ class DayAgentOutcome:
 
 def _day_prompt(sim: CompanySim) -> str:
     state = sim.get_state()
-    reports = sim.get_reports()
+    reports = get_model_reports(sim)
+    # Угловые скобки внутри JSON не должны закрывать блок <reports>.
+    reports_json = json.dumps(reports, ensure_ascii=False).replace("<", r"\u003c")
     notes = sim.read_notes()
     payload = {
         "state": state,
@@ -111,7 +113,7 @@ def _day_prompt(sim: CompanySim) -> str:
         sim.day,
         sim.scenario.days,
         json.dumps(payload, ensure_ascii=False),
-        json.dumps(reports, ensure_ascii=False),
+        reports_json,
     )
 
 
