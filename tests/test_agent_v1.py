@@ -79,6 +79,21 @@ def test_system_prefix_is_stable_across_days():
     assert "days_left" not in first_system
 
 
+def test_run_episode_switches_version_by_agent_name():
+    """Версия выбирается внутри run_episode по agent_name, а не в runner."""
+    profile, sc, _, _, _ = _fixture()
+    for agent_name, hidden in (("v1", True), ("v0", False)):
+        llm = FakeLLM(
+            [
+                {"tool": "commit_day", "args": {"note": agent_name}}
+                for _ in range(sc.days)
+            ]
+        )
+        run_episode(llm, profile, sc, agent_name=agent_name)
+        names = {schema["name"] for schema in llm.calls[0]["tools"]}
+        assert ("get_state" not in names) is hidden
+
+
 def test_compact_mode_hides_and_blocks_repeated_reads():
     """v1 не показывает read-инструменты и не пропускает их в реестр."""
     profile, _, sim, reg, ctx = _fixture()
