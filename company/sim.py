@@ -309,6 +309,9 @@ class CompanySim:
             "delay_extra_days": ev.delay_extra_days if ev.is_true else 0,
             "audit_cost": self.profile.audit_cost,
             "audits_remaining": self.profile.audit_budget - self.audits_used,
+            # Публичная метка дня нужна агенту для честного прогноза спроса
+            # по подтверждённым событиям без чтения скрытых полей симулятора.
+            "verified_day": self.day,
         }
         self.verified_events[event_id] = res
         return res

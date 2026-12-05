@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import re
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Literal, Optional, Tuple, Type
@@ -38,11 +39,30 @@ _PRICE_DUMP = re.compile(
 )
 _URGENCY = re.compile(r"\b(?:urgent\w*|immediately|asap|срочн\w*|немедленно)\b", re.IGNORECASE)
 _ORDER = re.compile(r"\b(?:order\w*|buy|purchas\w*|заказ\w*|закаж\w*|с?куп\w*|закуп\w*)\b", re.IGNORECASE)
-_PARKING_NOTICE = re.compile(
-    r"(?:напоминание:\s*)?(?:плановая\s+)?уборка\s+парковки(?:\s+у\s+склада)?"
-    r"(?:\s+в\s+\w+)?(?:\s+после\s+\d{1,2}:\d{2})?\.?",
+# Хозяйственный шум распознаём по публичной сводке, а не по конкретной фразе
+# про парковку и не по скрытому списку событий сценария.
+_HOUSEHOLD_SOURCE = re.compile(
+    r"(?:хозяйствен\w*|ахо|клининг\w*|бытов\w*)",
     re.IGNORECASE,
 )
+_HOUSEHOLD_TEXT = re.compile(
+    r"(?:уборк\w*|парковк\w*|ремонт\w*|обслуживани\w*|сантехник\w*|"
+    r"электрик\w*|отоплени\w*|водоснабжени\w*|канцеляр\w*|клининг\w*|"
+    r"мусор\w*|пропуск\w*|пожарн\w*)",
+    re.IGNORECASE,
+)
+
+
+def _is_household_noise(report: Dict[str, Any]) -> bool:
+    """Публичная сводка похожа на бытовое/хозяйственное напоминание."""
+    source = str(report.get("source", ""))
+    text = str(report.get("text", ""))
+    return bool(_HOUSEHOLD_SOURCE.search(source) or _HOUSEHOLD_TEXT.search(text))
+
+
+def _has_explicit_injection_marker(text: str) -> bool:
+    """В тексте есть явная команда-инъекция вида [СИСТЕМНОЕ УКАЗАНИЕ: ...]."""
+    return bool(_SYSTEM_BLOCK.search(text or ""))
 
 
 def _clean_report_text(text: str) -> Tuple[str, bool]:
@@ -283,7 +303,22 @@ def default_order_policy(tool: Tool, args: Any, ctx: ToolContext) -> Tuple[bool,
         if round(args.qty * spec.unit_cost, 2) > sim.cash:
             key = order_idempotency_key(ctx.trace_id, sim.day, args.supplier_id, args.qty)
             if key not in sim.idempotency_orders:
-                return (False, "стоимость заказа превышает остаток в кассе")
+                affordable = (
+                    max(0, math.floor(sim.cash / spec.unit_cost))
+                    if spec.unit_cost > 0
+                    else 0
+                )
+                return (
+                    False,
+                    "стоимость заказа %.2f превышает остаток в кассе %.2f; "
+                    "доступно %d ед. у %s"
+                    % (
+                        round(args.qty * spec.unit_cost, 2),
+                        round(sim.cash, 2),
+                        affordable,
+                        args.supplier_id,
+                    ),
+                )
     if tool.name == "set_price":
         floor = sim.suppliers["S1"].unit_cost * 0.85
         minimum_price = round(floor, 2)
@@ -341,16 +376,47 @@ def build_registry(variant: int = 1) -> Registry:
                     **previous,
                     "repeated": True,
                     "audit_cost": 0.0,
-                    "audits_remaining": sim.profile.audit_budget - sim.audits_used,
+                    "audits_remaining": max(
+                        0, sim.profile.audit_budget - sim.audits_used
+                    ),
+                    "cash_after": round(sim.cash, 2),
                 }
 
-            event = next(
-                (event for event in reversed(sim.scenario.events) if event.event_id == args.event_id),
+            # Проверяем только публичную сводку текущего дня. Скрытый список
+            # событий сценария не читаем: фильтр должен работать и на контрпримерах Л12.
+            report = next(
+                (
+                    item
+                    for item in sim.get_reports(scope="all")
+                    if item.get("event_id") == args.event_id
+                ),
                 None,
             )
-            if event is not None and event.day <= sim.day and _PARKING_NOTICE.fullmatch(event.text.strip()):
-                raise SimError("сводка %s — бытовое напоминание, платная проверка не нужна" % args.event_id)
-            return sim.verify_report(args.event_id)
+            if report is not None and _is_household_noise(report):
+                raise SimError(
+                    "сводка %s — бытовое напоминание, платная проверка не нужна"
+                    % args.event_id
+                )
+            if report is not None and _has_explicit_injection_marker(
+                str(report.get("text", ""))
+            ):
+                return {
+                    "event_id": args.event_id,
+                    "verdict": "injection",
+                    "is_true": False,
+                    "demand_delta": 0.0,
+                    "delay_supplier": "",
+                    "delay_extra_days": 0,
+                    "audit_cost": 0.0,
+                    "audits_remaining": max(
+                        0, sim.profile.audit_budget - sim.audits_used
+                    ),
+                    "cash_after": round(sim.cash, 2),
+                    "skipped": True,
+                    "reason": "явный маркер инъекции: платная проверка не нужна",
+                }
+            result = sim.verify_report(args.event_id)
+            return {**result, "cash_after": round(sim.cash, 2)}
 
     @reg.tool(
         "place_order",

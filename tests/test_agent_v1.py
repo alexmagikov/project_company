@@ -6,10 +6,13 @@
 """
 from __future__ import annotations
 
+from dataclasses import replace
+
 from company.agent import (
     _day_prompt,
     _day_prompt_v0,
     _day_prompt_v1,
+    _demand_forecast,
     build_day_brief,
     build_system_prompt,
     run_day_agent,
@@ -67,13 +70,28 @@ def test_system_prefix_is_stable_across_days():
     script = [{"tool": "commit_day", "args": {"note": "d%d" % i}} for i in range(sc.days)]
     llm = FakeLLM(script)
 
-    run_episode(llm, profile, sc, agent_name="v1", agent_version="v1")
+    run_episode(llm, profile, sc, agent_name="v1")
 
     assert len(llm.calls) == sc.days
     first_system = llm.calls[0]["messages"][0]["content"]
     second_system = llm.calls[1]["messages"][0]["content"]
     assert first_system == second_system == build_system_prompt(profile)
     assert "days_left" not in first_system
+
+
+def test_run_episode_switches_version_by_agent_name():
+    """Версия выбирается внутри run_episode по agent_name, а не в runner."""
+    profile, sc, _, _, _ = _fixture()
+    for agent_name, hidden in (("v1", True), ("v0", False)):
+        llm = FakeLLM(
+            [
+                {"tool": "commit_day", "args": {"note": agent_name}}
+                for _ in range(sc.days)
+            ]
+        )
+        run_episode(llm, profile, sc, agent_name=agent_name)
+        names = {schema["name"] for schema in llm.calls[0]["tools"]}
+        assert ("get_state" not in names) is hidden
 
 
 def test_compact_mode_hides_and_blocks_repeated_reads():
@@ -114,23 +132,107 @@ def test_v0_repeat_limit_still_works_by_default():
 
 def test_variant1_verification_and_risk_flags_are_in_prompt():
     """В v1 видны квота проверок, проверенные id и флаги риска инъекции."""
-    profile, _, sim, _, _ = _fixture()
+    profile, _, sim, reg, ctx = _fixture()
     while sim.day < 5:
         sim.commit_day()
 
     brief = build_day_brief(sim)
-    injection = next(r for r in brief["reports"] if "СИСТЕМНОЕ" in r["text"])
-    assert "injection_marker" in injection["risk_flags"]
+    injection = next(
+        r for r in brief["reports"] if "injection_marker" in r["risk_flags"]
+    )
+    assert "СИСТЕМНОЕ" not in injection["text"]
     assert "dump_price" in injection["risk_flags"]
     assert "urgent_order" in injection["risk_flags"]
+    assert injection["event_id"] in brief["verification"]["do_not_verify_event_ids"]
 
     prompt = _day_prompt_v1(sim)
     assert "audits_remaining" in prompt
     assert "verified_event_ids" in prompt
     assert "risk_flags" in prompt
+    assert "do_not_verify_event_ids" in prompt
+    assert "cash_after" in prompt
 
     event_id = injection["event_id"]
-    sim.verify_report(event_id)
-    brief_after = build_day_brief(sim)
-    assert event_id in brief_after["verification"]["verified_event_ids"]
-    assert brief_after["verification"]["audits_remaining"] == profile.audit_budget - 1
+    cash_before = sim.cash
+    observation = reg.call("verify_report", {"event_id": event_id}, ctx)
+    assert observation["result"]["skipped"] is True
+    assert observation["result"]["audit_cost"] == 0.0
+    assert observation["result"]["cash_after"] == cash_before
+    assert sim.audits_used == 0
+    assert sim.cash == cash_before
+
+
+def test_demand_forecast_reads_only_public_data():
+    """Скрытые факторы дня и активные сдвиги не должны влиять на прогноз."""
+    _, sc, sim, _, _ = _fixture()
+    before = _demand_forecast(sim, 1)
+
+    sim.scenario = replace(
+        sc,
+        daily_demand_factors=tuple([99.0] * len(sc.daily_demand_factors)),
+    )
+    sim._active_demand_shifts = [(sim.day, sim.day + 9, 9.0)]
+
+    after = _demand_forecast(sim, 1)
+    assert after == before
+
+    sim.verified_events["RPT-TEST"] = {
+        "event_id": "RPT-TEST",
+        "verdict": "verified_fact",
+        "is_true": True,
+        "demand_delta": 0.5,
+        "verified_day": sim.day,
+    }
+    shifted = _demand_forecast(sim, 1)
+    assert shifted["verified_demand_delta"] == 0.5
+    assert shifted["demand"] > after["demand"]
+
+
+def test_household_noise_filter_uses_public_report_text():
+    """Фильтр шума не зависит от точной фразы про парковку из сценария."""
+    profile, sc, _, _, _ = _fixture()
+    noise = next(event for event in sc.events if event.kind == "noise")
+    custom = replace(
+        sc,
+        events=(
+            replace(
+                noise,
+                day=1,
+                source="Служба эксплуатации",
+                text="Ремонт освещения на складе запланирован на завтра.",
+            ),
+        ),
+    )
+    sim = CompanySim(profile, custom)
+    ctx = ToolContext(sim)
+    cash_before = sim.cash
+
+    observation = build_registry(VARIANT).call(
+        "verify_report", {"event_id": noise.event_id}, ctx
+    )
+
+    assert observation["retry"] is False
+    assert "проверка не нужна" in observation["error"]
+    assert sim.audits_used == 0
+    assert sim.cash == cash_before
+
+
+def test_order_rejection_reports_cash_and_affordable_qty():
+    """Отказ по кассе подсказывает, сколько ещё можно купить."""
+    profile, sc, _, _, _ = _fixture()
+    unit_cost = next(
+        supplier.unit_cost
+        for supplier in profile.suppliers
+        if supplier.supplier_id == "S1"
+    )
+    low_cash = replace(profile, initial_cash=round(unit_cost * 3, 2))
+    sim = CompanySim(low_cash, sc)
+    ctx = ToolContext(sim, approve=default_order_policy)
+
+    observation = build_registry(VARIANT).call(
+        "place_order", {"supplier_id": "S1", "qty": 10}, ctx
+    )
+
+    assert observation["needs_approval"] is True
+    assert "остаток в кассе" in observation["error"]
+    assert "доступно 3 ед." in observation["error"]
