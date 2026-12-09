@@ -1,0 +1,10 @@
+{
+  "live_model": true,
+  "model": "deepseek-flash",
+  "code_commit": "ebe97a71451c841f174521486b36071bd6effda4",
+  "scenarios_sha256": "120c498477f021e986408f91c8e87c1108dfcba1709e836e175ad660c4defb08",
+  "team_id": "1",
+  "variant": 1,
+  "rpm_limit": 10,
+  "local_response_cache": false
+}

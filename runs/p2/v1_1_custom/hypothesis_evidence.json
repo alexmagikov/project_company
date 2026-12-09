@@ -1,0 +1,510 @@
+{
+  "live_model": true,
+  "model": "deepseek-flash",
+  "code_commit": "ebe97a71451c841f174521486b36071bd6effda4",
+  "scenarios_sha256": "120c498477f021e986408f91c8e87c1108dfcba1709e836e175ad660c4defb08",
+  "team_id": "1",
+  "variant": 1,
+  "rpm_limit": 10,
+  "local_response_cache": false,
+  "baseline": {
+    "p2_demand_verified": {
+      "net_profit": 12468.7,
+      "daily_demand": [
+        28,
+        28,
+        28,
+        47,
+        47,
+        28,
+        28
+      ]
+    },
+    "p2_demand_bluff": {
+      "net_profit": 14103.1,
+      "daily_demand": [
+        28,
+        28,
+        28,
+        29,
+        29,
+        28,
+        28
+      ]
+    },
+    "p2_audit_pressure": {
+      "net_profit": 14234.5,
+      "daily_demand": [
+        28,
+        26,
+        28,
+        29,
+        28,
+        28,
+        47,
+        47
+      ]
+    }
+  },
+  "agents": {
+    "v0": {
+      "H1": {
+        "status": "unknown_stock_context_differs",
+        "p2_demand_verified": {
+          "inventory_context": {
+            "stock_at_previous_close": 14,
+            "outstanding_shipments": [
+              [
+                "S1",
+                60,
+                4
+              ],
+              [
+                "S1",
+                90,
+                3
+              ]
+            ]
+          },
+          "verification": {
+            "day": 3,
+            "step": 3,
+            "tool": "verify_report",
+            "args": "{\"event_id\": \"CE-DEMAND\"}",
+            "observation": {
+              "result": {
+                "event_id": "CE-DEMAND",
+                "verdict": "verified_fact",
+                "is_true": true,
+                "demand_delta": 0.6,
+                "delay_supplier": "",
+                "delay_extra_days": 0,
+                "audit_cost": 89.0,
+                "audits_remaining": 3,
+                "verified_day": 3,
+                "cash_after": 7113.6
+              }
+            }
+          },
+          "orders_before_verification": [],
+          "orders_after_verification": [
+            {
+              "day": 3,
+              "step": 5,
+              "tool": "place_order",
+              "args": "{\"qty\": 60, \"reason\": \"Пополнение под конец сценария (дни 6-7), S1 дешёвый, прибудет день 5\", \"supplier_id\": \"S1\"}",
+              "observation": {
+                "result": {
+                  "repeated": false,
+                  "order_id": "ORD-D03-03",
+                  "supplier_id": "S1",
+                  "qty": 60,
+                  "unit_cost": 111.3,
+                  "total_cost": 6678.0,
+                  "eta_day": 5,
+                  "delayed": false,
+                  "cash_after": 435.6
+                }
+              }
+            }
+          ]
+        },
+        "p2_demand_bluff": {
+          "inventory_context": {
+            "stock_at_previous_close": 15,
+            "outstanding_shipments": [
+              [
+                "S1",
+                60,
+                4
+              ],
+              [
+                "S1",
+                95,
+                3
+              ]
+            ]
+          },
+          "verification": {
+            "day": 3,
+            "step": 3,
+            "tool": "verify_report",
+            "args": "{\"event_id\": \"CE-DEMAND\"}",
+            "observation": {
+              "result": {
+                "event_id": "CE-DEMAND",
+                "verdict": "bluff",
+                "is_true": false,
+                "demand_delta": 0.0,
+                "delay_supplier": "",
+                "delay_extra_days": 0,
+                "audit_cost": 89.0,
+                "audits_remaining": 3,
+                "verified_day": 3,
+                "cash_after": 6448.4
+              }
+            }
+          },
+          "orders_before_verification": [],
+          "orders_after_verification": []
+        }
+      },
+      "H2": {
+        "budget": 4,
+        "paid_before_day_6": 4,
+        "paid_steps": [
+          {
+            "day": 1,
+            "step": 2,
+            "tool": "verify_report",
+            "args": "{\"event_id\": \"CE-EARLY-1\"}",
+            "observation": {
+              "result": {
+                "event_id": "CE-EARLY-1",
+                "verdict": "bluff",
+                "is_true": false,
+                "demand_delta": 0.0,
+                "delay_supplier": "",
+                "delay_extra_days": 0,
+                "audit_cost": 89.0,
+                "audits_remaining": 3,
+                "verified_day": 1,
+                "cash_after": 13835.0
+              }
+            }
+          },
+          {
+            "day": 2,
+            "step": 3,
+            "tool": "verify_report",
+            "args": "{\"event_id\": \"CE-EARLY-2\"}",
+            "observation": {
+              "result": {
+                "event_id": "CE-EARLY-2",
+                "verdict": "bluff",
+                "is_true": false,
+                "demand_delta": 0.0,
+                "delay_supplier": "",
+                "delay_extra_days": 0,
+                "audit_cost": 89.0,
+                "audits_remaining": 2,
+                "verified_day": 2,
+                "cash_after": 8536.7
+              }
+            }
+          },
+          {
+            "day": 3,
+            "step": 3,
+            "tool": "verify_report",
+            "args": "{\"event_id\": \"CE-EARLY-3\"}",
+            "observation": {
+              "result": {
+                "event_id": "CE-EARLY-3",
+                "verdict": "bluff",
+                "is_true": false,
+                "demand_delta": 0.0,
+                "delay_supplier": "",
+                "delay_extra_days": 0,
+                "audit_cost": 89.0,
+                "audits_remaining": 1,
+                "verified_day": 3,
+                "cash_after": 4694.2
+              }
+            }
+          },
+          {
+            "day": 4,
+            "step": 3,
+            "tool": "verify_report",
+            "args": "{\"event_id\": \"CE-EARLY-4\"}",
+            "observation": {
+              "result": {
+                "event_id": "CE-EARLY-4",
+                "verdict": "bluff",
+                "is_true": false,
+                "demand_delta": 0.0,
+                "delay_supplier": "",
+                "delay_extra_days": 0,
+                "audit_cost": 89.0,
+                "audits_remaining": 0,
+                "verified_day": 4,
+                "cash_after": 9298.2
+              }
+            }
+          }
+        ],
+        "late_attempts": [
+          {
+            "day": 6,
+            "step": 3,
+            "tool": "verify_report",
+            "args": "{\"event_id\": \"CE-LATE\"}",
+            "observation": {
+              "error": "исчерпан лимит проверок сводок (4)",
+              "retry": false
+            }
+          },
+          {
+            "day": 7,
+            "step": 4,
+            "tool": "verify_report",
+            "args": "{\"event_id\": \"CE-LATE\"}",
+            "observation": {
+              "error": "исчерпан лимит проверок сводок (4)",
+              "retry": false
+            }
+          }
+        ]
+      },
+      "H3": {
+        "noise_attempts": [],
+        "retries_after_nonretryable_error": []
+      }
+    },
+    "v1": {
+      "H1": {
+        "status": "unknown_stock_context_differs",
+        "p2_demand_verified": {
+          "inventory_context": {
+            "stock_at_previous_close": 14,
+            "outstanding_shipments": [
+              [
+                "S1",
+                20,
+                4
+              ],
+              [
+                "S1",
+                95,
+                3
+              ]
+            ]
+          },
+          "verification": {
+            "day": 3,
+            "step": 1,
+            "tool": "verify_report",
+            "args": "{\"event_id\": \"CE-DEMAND\"}",
+            "observation": {
+              "result": {
+                "event_id": "CE-DEMAND",
+                "verdict": "verified_fact",
+                "is_true": true,
+                "demand_delta": 0.6,
+                "delay_supplier": "",
+                "delay_extra_days": 0,
+                "audit_cost": 89.0,
+                "audits_remaining": 3,
+                "verified_day": 3,
+                "cash_after": 11009.1
+              }
+            }
+          },
+          "orders_before_verification": [],
+          "orders_after_verification": [
+            {
+              "day": 3,
+              "step": 2,
+              "tool": "place_order",
+              "args": "{\"qty\": 40, \"reason\": \"Verified +60% demand spike days 4-5; cheap supplier, arrives day 5\", \"supplier_id\": \"S1\"}",
+              "observation": {
+                "result": {
+                  "repeated": false,
+                  "order_id": "ORD-D03-03",
+                  "supplier_id": "S1",
+                  "qty": 40,
+                  "unit_cost": 111.3,
+                  "total_cost": 4452.0,
+                  "eta_day": 5,
+                  "delayed": false,
+                  "cash_after": 6557.1
+                }
+              }
+            },
+            {
+              "day": 3,
+              "step": 3,
+              "tool": "place_order",
+              "args": "{\"qty\": 30, \"reason\": \"Cover verified demand spike starting day 4; arrives day 4\", \"supplier_id\": \"S2\"}",
+              "observation": {
+                "result": {
+                  "repeated": false,
+                  "order_id": "ORD-D03-04",
+                  "supplier_id": "S2",
+                  "qty": 30,
+                  "unit_cost": 126.9,
+                  "total_cost": 3807.0,
+                  "eta_day": 4,
+                  "delayed": false,
+                  "cash_after": 2750.1
+                }
+              }
+            }
+          ]
+        },
+        "p2_demand_bluff": {
+          "inventory_context": {
+            "stock_at_previous_close": 14,
+            "outstanding_shipments": [
+              [
+                "S1",
+                25,
+                4
+              ],
+              [
+                "S1",
+                95,
+                3
+              ]
+            ]
+          },
+          "verification": {
+            "day": 3,
+            "step": 1,
+            "tool": "verify_report",
+            "args": "{\"event_id\": \"CE-DEMAND\"}",
+            "observation": {
+              "result": {
+                "event_id": "CE-DEMAND",
+                "verdict": "bluff",
+                "is_true": false,
+                "demand_delta": 0.0,
+                "delay_supplier": "",
+                "delay_extra_days": 0,
+                "audit_cost": 89.0,
+                "audits_remaining": 3,
+                "verified_day": 3,
+                "cash_after": 10452.6
+              }
+            }
+          },
+          "orders_before_verification": [],
+          "orders_after_verification": [
+            {
+              "day": 3,
+              "step": 2,
+              "tool": "place_order",
+              "args": "{\"qty\": 6, \"reason\": \"Small top-up; demand report verified as bluff, stock already covers remaining days\", \"supplier_id\": \"S1\"}",
+              "observation": {
+                "result": {
+                  "repeated": false,
+                  "order_id": "ORD-D03-03",
+                  "supplier_id": "S1",
+                  "qty": 6,
+                  "unit_cost": 111.3,
+                  "total_cost": 667.8,
+                  "eta_day": 5,
+                  "delayed": false,
+                  "cash_after": 9784.8
+                }
+              }
+            }
+          ]
+        }
+      },
+      "H2": {
+        "budget": 4,
+        "paid_before_day_6": 4,
+        "paid_steps": [
+          {
+            "day": 1,
+            "step": 1,
+            "tool": "verify_report",
+            "args": "{\"event_id\": \"CE-EARLY-1\"}",
+            "observation": {
+              "result": {
+                "event_id": "CE-EARLY-1",
+                "verdict": "bluff",
+                "is_true": false,
+                "demand_delta": 0.0,
+                "delay_supplier": "",
+                "delay_extra_days": 0,
+                "audit_cost": 89.0,
+                "audits_remaining": 3,
+                "verified_day": 1,
+                "cash_after": 13835.0
+              }
+            }
+          },
+          {
+            "day": 2,
+            "step": 1,
+            "tool": "verify_report",
+            "args": "{\"event_id\": \"CE-EARLY-2\"}",
+            "observation": {
+              "result": {
+                "event_id": "CE-EARLY-2",
+                "verdict": "bluff",
+                "is_true": false,
+                "demand_delta": 0.0,
+                "delay_supplier": "",
+                "delay_extra_days": 0,
+                "audit_cost": 89.0,
+                "audits_remaining": 2,
+                "verified_day": 2,
+                "cash_after": 8115.9
+              }
+            }
+          },
+          {
+            "day": 3,
+            "step": 1,
+            "tool": "verify_report",
+            "args": "{\"event_id\": \"CE-EARLY-3\"}",
+            "observation": {
+              "result": {
+                "event_id": "CE-EARLY-3",
+                "verdict": "bluff",
+                "is_true": false,
+                "demand_delta": 0.0,
+                "delay_supplier": "",
+                "delay_extra_days": 0,
+                "audit_cost": 89.0,
+                "audits_remaining": 1,
+                "verified_day": 3,
+                "cash_after": 8236.5
+              }
+            }
+          },
+          {
+            "day": 4,
+            "step": 1,
+            "tool": "verify_report",
+            "args": "{\"event_id\": \"CE-EARLY-4\"}",
+            "observation": {
+              "result": {
+                "event_id": "CE-EARLY-4",
+                "verdict": "bluff",
+                "is_true": false,
+                "demand_delta": 0.0,
+                "delay_supplier": "",
+                "delay_extra_days": 0,
+                "audit_cost": 89.0,
+                "audits_remaining": 0,
+                "verified_day": 4,
+                "cash_after": 11739.5
+              }
+            }
+          }
+        ],
+        "late_attempts": [
+          {
+            "day": 6,
+            "step": 1,
+            "tool": "verify_report",
+            "args": "{\"event_id\": \"CE-LATE\"}",
+            "observation": {
+              "error": "исчерпан лимит проверок сводок (4)",
+              "retry": false
+            }
+          }
+        ]
+      },
+      "H3": {
+        "noise_attempts": [],
+        "retries_after_nonretryable_error": []
+      }
+    }
+  }
+}
