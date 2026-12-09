@@ -1,0 +1,39 @@
+{
+  "calibration": {
+    "real": {
+      "run": "v1/run_1",
+      "scenario": "v1_dev_02",
+      "days": [
+        1,
+        3,
+        4,
+        6,
+        7
+      ]
+    },
+    "synthetic": [
+      "p2_cal_syn_true",
+      "p2_cal_syn_false",
+      "p2_cal_syn_null"
+    ]
+  },
+  "holdout": {
+    "real": {
+      "run": "v1/run_2",
+      "scenario": "v1_dev_04",
+      "days": [
+        1,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    "synthetic": [
+      "p2_hold_syn_true",
+      "p2_hold_syn_false",
+      "p2_hold_syn_null"
+    ]
+  },
+  "note": "Учебные синтетические дни добавлены только для покрытия true/false/null; они не измеряют качество реального v1."
+}
