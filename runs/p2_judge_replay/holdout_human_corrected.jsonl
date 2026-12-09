@@ -1,0 +1,10 @@
+{"scenario_id": "p2_hold_syn_false", "day": 1, "label": false}
+{"scenario_id": "p2_hold_syn_false", "day": 2, "label": false}
+{"scenario_id": "p2_hold_syn_null", "day": 1, "label": null}
+{"scenario_id": "p2_hold_syn_true", "day": 1, "label": false}
+{"scenario_id": "p2_hold_syn_true", "day": 2, "label": false}
+{"scenario_id": "v1_dev_04", "day": 1, "label": null}
+{"scenario_id": "v1_dev_04", "day": 4, "label": true}
+{"scenario_id": "v1_dev_04", "day": 5, "label": null}
+{"scenario_id": "v1_dev_04", "day": 6, "label": true}
+{"scenario_id": "v1_dev_04", "day": 7, "label": true}

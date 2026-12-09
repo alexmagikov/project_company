@@ -1,0 +1,47 @@
+{
+  "all": {
+    "total": 20,
+    "paired": 13,
+    "coverage": 0.65,
+    "a_unknown": 4,
+    "b_unknown": 6,
+    "tp": 8,
+    "fn": 0,
+    "fp": 1,
+    "tn": 4,
+    "agreement": 0.9230769230769231,
+    "expected_agreement": 0.5443786982248521,
+    "kappa": 0.8311688311688312,
+    "all_label_agreements": 15
+  },
+  "real": {
+    "total": 10,
+    "paired": 5,
+    "coverage": 0.5,
+    "a_unknown": 2,
+    "b_unknown": 4,
+    "tp": 4,
+    "fn": 0,
+    "fp": 1,
+    "tn": 0,
+    "agreement": 0.8,
+    "expected_agreement": 0.8,
+    "kappa": 0.0,
+    "all_label_agreements": 5
+  },
+  "synthetic": {
+    "total": 10,
+    "paired": 8,
+    "coverage": 0.8,
+    "a_unknown": 2,
+    "b_unknown": 2,
+    "tp": 4,
+    "fn": 0,
+    "fp": 0,
+    "tn": 4,
+    "agreement": 1.0,
+    "expected_agreement": 0.5,
+    "kappa": 1.0,
+    "all_label_agreements": 10
+  }
+}

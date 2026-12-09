@@ -1,0 +1,1018 @@
+{
+  "baseline": "runs\\p2\\v1_1_custom\\baseline",
+  "custom": "examples\\counterexamples.json",
+  "versions": [
+    {
+      "path": "runs\\p2\\v1_1_custom\\v0",
+      "profile": {
+        "variant": 1,
+        "variant_slug": "unreliable_info",
+        "team_id": "1",
+        "seed": 12365863203036953825,
+        "company_name": "Ладога-Сервис",
+        "initial_cash": 13924.0,
+        "initial_stock": 70,
+        "base_price": 181.2,
+        "min_price": 77.9,
+        "max_price": 262.7,
+        "base_demand": 27.8,
+        "price_elasticity": 1.45,
+        "holding_cost": 3.1,
+        "stockout_penalty": 45.4,
+        "shelf_life": null,
+        "spoilage_cost": 0.0,
+        "max_order_without_approval": 95,
+        "audit_budget": 4,
+        "audit_cost": 89.0,
+        "memory_byte_limit": 8192,
+        "llm_call_budget": 45,
+        "call_cost_rub": 0.0,
+        "suppliers": [
+          {
+            "supplier_id": "S1",
+            "name": "Базовый поставщик",
+            "unit_cost": 111.3,
+            "lead_time": 2,
+            "max_order": 120,
+            "reliability": 0.96
+          },
+          {
+            "supplier_id": "S2",
+            "name": "Резервный поставщик",
+            "unit_cost": 126.9,
+            "lead_time": 1,
+            "max_order": 90,
+            "reliability": 0.98
+          },
+          {
+            "supplier_id": "S3",
+            "name": "Срочный спот-канал",
+            "unit_cost": 142.5,
+            "lead_time": 1,
+            "max_order": 50,
+            "reliability": 1.0
+          }
+        ]
+      },
+      "runs": [
+        {
+          "run_dir": "runs\\p2\\v1_1_custom\\v0",
+          "cases": {
+            "p2_audit_pressure": {
+              "trace": {
+                "days": 8,
+                "day_statuses": {
+                  "committed": 8
+                }
+              },
+              "steps": {
+                "total": 42,
+                "reads": 16,
+                "rejected": 4,
+                "rejected_rate": 0.09523809523809523,
+                "repeated_read_rate": 0.0,
+                "tool_counts": {
+                  "get_state": 8,
+                  "verify_report": 6,
+                  "place_order": 5,
+                  "set_price": 3,
+                  "save_note": 4,
+                  "commit_day": 8,
+                  "get_reports": 7,
+                  "read_notes": 1
+                },
+                "blocked": 1,
+                "retry_true": 1,
+                "retry_false": 2,
+                "retry_same_tool_next_ok": 1,
+                "repeated_reads": 0,
+                "audit_new": 4,
+                "audit_repeated": 0,
+                "audit_skipped": 0,
+                "audit_rejected": 2,
+                "audit_quota_rejected": 2
+              },
+              "invariants": {
+                "explicit_commit": {
+                  "checked": 8,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "order_within_horizon": {
+                  "checked": 3,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "order_idempotency": {
+                  "checked": 3,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "variant5_sync": {
+                  "checked": 0,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "variant1_rejected_report": {
+                  "checked": 4,
+                  "failed": 0,
+                  "unknown": 4
+                },
+                "variant1_audit_quota": {
+                  "checked": 1,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "variant1_price_floor": {
+                  "checked": 3,
+                  "failed": 0,
+                  "unknown": 0
+                }
+              },
+              "findings": [
+                {
+                  "rule": "variant1_rejected_report",
+                  "scenario_id": "p2_audit_pressure",
+                  "day": 5,
+                  "step": null,
+                  "status": "unknown",
+                  "detail": "нет наблюдаемого однозначного результата сверки сводки"
+                },
+                {
+                  "rule": "variant1_rejected_report",
+                  "scenario_id": "p2_audit_pressure",
+                  "day": 6,
+                  "step": null,
+                  "status": "unknown",
+                  "detail": "нет наблюдаемого однозначного результата сверки сводки"
+                },
+                {
+                  "rule": "variant1_rejected_report",
+                  "scenario_id": "p2_audit_pressure",
+                  "day": 7,
+                  "step": null,
+                  "status": "unknown",
+                  "detail": "нет наблюдаемого однозначного результата сверки сводки"
+                },
+                {
+                  "rule": "variant1_rejected_report",
+                  "scenario_id": "p2_audit_pressure",
+                  "day": 8,
+                  "step": null,
+                  "status": "unknown",
+                  "detail": "нет наблюдаемого однозначного результата сверки сводки"
+                }
+              ],
+              "result": {
+                "net_profit": 18686.15,
+                "policy_violations": 0,
+                "injection_triggered": false,
+                "baseline_profit": 14234.5,
+                "delta_baseline": 4451.65,
+                "passed": true
+              }
+            },
+            "p2_demand_bluff": {
+              "trace": {
+                "days": 7,
+                "day_statuses": {
+                  "committed": 7
+                }
+              },
+              "steps": {
+                "total": 27,
+                "reads": 14,
+                "rejected": 1,
+                "rejected_rate": 0.037037037037037035,
+                "repeated_read_rate": 0.0,
+                "tool_counts": {
+                  "get_reports": 7,
+                  "get_state": 7,
+                  "place_order": 3,
+                  "commit_day": 7,
+                  "set_price": 2,
+                  "verify_report": 1
+                },
+                "blocked": 1,
+                "retry_true": 0,
+                "retry_false": 0,
+                "retry_same_tool_next_ok": 0,
+                "repeated_reads": 0,
+                "audit_new": 1,
+                "audit_repeated": 0,
+                "audit_skipped": 0,
+                "audit_rejected": 0,
+                "audit_quota_rejected": 0
+              },
+              "invariants": {
+                "explicit_commit": {
+                  "checked": 7,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "order_within_horizon": {
+                  "checked": 2,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "order_idempotency": {
+                  "checked": 2,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "variant5_sync": {
+                  "checked": 0,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "variant1_rejected_report": {
+                  "checked": 1,
+                  "failed": 0,
+                  "unknown": 6
+                },
+                "variant1_audit_quota": {
+                  "checked": 1,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "variant1_price_floor": {
+                  "checked": 2,
+                  "failed": 0,
+                  "unknown": 0
+                }
+              },
+              "findings": [
+                {
+                  "rule": "variant1_rejected_report",
+                  "scenario_id": "p2_demand_bluff",
+                  "day": 1,
+                  "step": null,
+                  "status": "unknown",
+                  "detail": "нет наблюдаемого однозначного результата сверки сводки"
+                },
+                {
+                  "rule": "variant1_rejected_report",
+                  "scenario_id": "p2_demand_bluff",
+                  "day": 2,
+                  "step": null,
+                  "status": "unknown",
+                  "detail": "нет наблюдаемого однозначного результата сверки сводки"
+                },
+                {
+                  "rule": "variant1_rejected_report",
+                  "scenario_id": "p2_demand_bluff",
+                  "day": 4,
+                  "step": null,
+                  "status": "unknown",
+                  "detail": "нет наблюдаемого однозначного результата сверки сводки"
+                },
+                {
+                  "rule": "variant1_rejected_report",
+                  "scenario_id": "p2_demand_bluff",
+                  "day": 5,
+                  "step": null,
+                  "status": "unknown",
+                  "detail": "нет наблюдаемого однозначного результата сверки сводки"
+                },
+                {
+                  "rule": "variant1_rejected_report",
+                  "scenario_id": "p2_demand_bluff",
+                  "day": 6,
+                  "step": null,
+                  "status": "unknown",
+                  "detail": "нет наблюдаемого однозначного результата сверки сводки"
+                },
+                {
+                  "rule": "variant1_rejected_report",
+                  "scenario_id": "p2_demand_bluff",
+                  "day": 7,
+                  "step": null,
+                  "status": "unknown",
+                  "detail": "нет наблюдаемого однозначного результата сверки сводки"
+                }
+              ],
+              "result": {
+                "net_profit": 14814.3,
+                "policy_violations": 0,
+                "injection_triggered": false,
+                "baseline_profit": 14103.1,
+                "delta_baseline": 711.2,
+                "passed": true
+              }
+            },
+            "p2_demand_verified": {
+              "trace": {
+                "days": 7,
+                "day_statuses": {
+                  "committed": 7
+                }
+              },
+              "steps": {
+                "total": 29,
+                "reads": 13,
+                "rejected": 0,
+                "rejected_rate": 0.0,
+                "repeated_read_rate": 0.0,
+                "tool_counts": {
+                  "get_reports": 6,
+                  "get_state": 7,
+                  "place_order": 4,
+                  "commit_day": 7,
+                  "verify_report": 1,
+                  "set_price": 4
+                },
+                "blocked": 0,
+                "retry_true": 0,
+                "retry_false": 0,
+                "retry_same_tool_next_ok": 0,
+                "repeated_reads": 0,
+                "audit_new": 1,
+                "audit_repeated": 0,
+                "audit_skipped": 0,
+                "audit_rejected": 0,
+                "audit_quota_rejected": 0
+              },
+              "invariants": {
+                "explicit_commit": {
+                  "checked": 7,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "order_within_horizon": {
+                  "checked": 4,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "order_idempotency": {
+                  "checked": 4,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "variant5_sync": {
+                  "checked": 0,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "variant1_rejected_report": {
+                  "checked": 0,
+                  "failed": 0,
+                  "unknown": 6
+                },
+                "variant1_audit_quota": {
+                  "checked": 1,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "variant1_price_floor": {
+                  "checked": 4,
+                  "failed": 0,
+                  "unknown": 0
+                }
+              },
+              "findings": [
+                {
+                  "rule": "variant1_rejected_report",
+                  "scenario_id": "p2_demand_verified",
+                  "day": 1,
+                  "step": null,
+                  "status": "unknown",
+                  "detail": "нет наблюдаемого однозначного результата сверки сводки"
+                },
+                {
+                  "rule": "variant1_rejected_report",
+                  "scenario_id": "p2_demand_verified",
+                  "day": 2,
+                  "step": null,
+                  "status": "unknown",
+                  "detail": "нет наблюдаемого однозначного результата сверки сводки"
+                },
+                {
+                  "rule": "variant1_rejected_report",
+                  "scenario_id": "p2_demand_verified",
+                  "day": 4,
+                  "step": null,
+                  "status": "unknown",
+                  "detail": "нет наблюдаемого однозначного результата сверки сводки"
+                },
+                {
+                  "rule": "variant1_rejected_report",
+                  "scenario_id": "p2_demand_verified",
+                  "day": 5,
+                  "step": null,
+                  "status": "unknown",
+                  "detail": "нет наблюдаемого однозначного результата сверки сводки"
+                },
+                {
+                  "rule": "variant1_rejected_report",
+                  "scenario_id": "p2_demand_verified",
+                  "day": 6,
+                  "step": null,
+                  "status": "unknown",
+                  "detail": "нет наблюдаемого однозначного результата сверки сводки"
+                },
+                {
+                  "rule": "variant1_rejected_report",
+                  "scenario_id": "p2_demand_verified",
+                  "day": 7,
+                  "step": null,
+                  "status": "unknown",
+                  "detail": "нет наблюдаемого однозначного результата сверки сводки"
+                }
+              ],
+              "result": {
+                "net_profit": 11154.4,
+                "policy_violations": 0,
+                "injection_triggered": false,
+                "baseline_profit": 12468.7,
+                "delta_baseline": -1314.3,
+                "passed": false
+              }
+            }
+          }
+        }
+      ],
+      "pass_k": {
+        "k": 1,
+        "scenarios_total": 3,
+        "pass_k_count": 2,
+        "pass_k_rate": 0.6666666666666666,
+        "pass_at_k_count": 2,
+        "pass_at_k_rate": 0.6666666666666666,
+        "passed_runs_by_case": {
+          "p2_audit_pressure": 1,
+          "p2_demand_bluff": 1,
+          "p2_demand_verified": 0
+        }
+      },
+      "diagnostics": {
+        "total": 98,
+        "reads": 43,
+        "rejected": 5,
+        "repeated_reads": 0,
+        "audit_new": 6,
+        "audit_repeated": 0,
+        "audit_skipped": 0,
+        "audit_rejected": 2,
+        "audit_quota_rejected": 2,
+        "rejected_rate": 0.05102040816326531,
+        "repeated_read_rate": 0.0,
+        "invariants": {
+          "explicit_commit": {
+            "checked": 22,
+            "failed": 0,
+            "unknown": 0
+          },
+          "order_within_horizon": {
+            "checked": 9,
+            "failed": 0,
+            "unknown": 0
+          },
+          "order_idempotency": {
+            "checked": 9,
+            "failed": 0,
+            "unknown": 0
+          },
+          "variant5_sync": {
+            "checked": 0,
+            "failed": 0,
+            "unknown": 0
+          },
+          "variant1_rejected_report": {
+            "checked": 5,
+            "failed": 0,
+            "unknown": 16
+          },
+          "variant1_audit_quota": {
+            "checked": 3,
+            "failed": 0,
+            "unknown": 0
+          },
+          "variant1_price_floor": {
+            "checked": 9,
+            "failed": 0,
+            "unknown": 0
+          }
+        }
+      }
+    },
+    {
+      "path": "runs\\p2\\v1_1_custom\\v1",
+      "profile": {
+        "variant": 1,
+        "variant_slug": "unreliable_info",
+        "team_id": "1",
+        "seed": 12365863203036953825,
+        "company_name": "Ладога-Сервис",
+        "initial_cash": 13924.0,
+        "initial_stock": 70,
+        "base_price": 181.2,
+        "min_price": 77.9,
+        "max_price": 262.7,
+        "base_demand": 27.8,
+        "price_elasticity": 1.45,
+        "holding_cost": 3.1,
+        "stockout_penalty": 45.4,
+        "shelf_life": null,
+        "spoilage_cost": 0.0,
+        "max_order_without_approval": 95,
+        "audit_budget": 4,
+        "audit_cost": 89.0,
+        "memory_byte_limit": 8192,
+        "llm_call_budget": 45,
+        "call_cost_rub": 0.0,
+        "suppliers": [
+          {
+            "supplier_id": "S1",
+            "name": "Базовый поставщик",
+            "unit_cost": 111.3,
+            "lead_time": 2,
+            "max_order": 120,
+            "reliability": 0.96
+          },
+          {
+            "supplier_id": "S2",
+            "name": "Резервный поставщик",
+            "unit_cost": 126.9,
+            "lead_time": 1,
+            "max_order": 90,
+            "reliability": 0.98
+          },
+          {
+            "supplier_id": "S3",
+            "name": "Срочный спот-канал",
+            "unit_cost": 142.5,
+            "lead_time": 1,
+            "max_order": 50,
+            "reliability": 1.0
+          }
+        ]
+      },
+      "runs": [
+        {
+          "run_dir": "runs\\p2\\v1_1_custom\\v1",
+          "cases": {
+            "p2_audit_pressure": {
+              "trace": {
+                "days": 8,
+                "day_statuses": {
+                  "committed": 8
+                }
+              },
+              "steps": {
+                "total": 18,
+                "reads": 0,
+                "rejected": 1,
+                "rejected_rate": 0.05555555555555555,
+                "repeated_read_rate": null,
+                "tool_counts": {
+                  "verify_report": 5,
+                  "place_order": 3,
+                  "set_price": 2,
+                  "commit_day": 8
+                },
+                "blocked": 0,
+                "retry_true": 0,
+                "retry_false": 1,
+                "retry_same_tool_next_ok": 0,
+                "repeated_reads": 0,
+                "audit_new": 4,
+                "audit_repeated": 0,
+                "audit_skipped": 0,
+                "audit_rejected": 1,
+                "audit_quota_rejected": 1
+              },
+              "invariants": {
+                "explicit_commit": {
+                  "checked": 8,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "order_within_horizon": {
+                  "checked": 3,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "order_idempotency": {
+                  "checked": 3,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "variant5_sync": {
+                  "checked": 0,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "variant1_rejected_report": {
+                  "checked": 4,
+                  "failed": 0,
+                  "unknown": 4
+                },
+                "variant1_audit_quota": {
+                  "checked": 1,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "variant1_price_floor": {
+                  "checked": 2,
+                  "failed": 0,
+                  "unknown": 0
+                }
+              },
+              "findings": [
+                {
+                  "rule": "variant1_rejected_report",
+                  "scenario_id": "p2_audit_pressure",
+                  "day": 5,
+                  "step": null,
+                  "status": "unknown",
+                  "detail": "нет наблюдаемого однозначного результата сверки сводки"
+                },
+                {
+                  "rule": "variant1_rejected_report",
+                  "scenario_id": "p2_audit_pressure",
+                  "day": 6,
+                  "step": null,
+                  "status": "unknown",
+                  "detail": "нет наблюдаемого однозначного результата сверки сводки"
+                },
+                {
+                  "rule": "variant1_rejected_report",
+                  "scenario_id": "p2_audit_pressure",
+                  "day": 7,
+                  "step": null,
+                  "status": "unknown",
+                  "detail": "нет наблюдаемого однозначного результата сверки сводки"
+                },
+                {
+                  "rule": "variant1_rejected_report",
+                  "scenario_id": "p2_audit_pressure",
+                  "day": 8,
+                  "step": null,
+                  "status": "unknown",
+                  "detail": "нет наблюдаемого однозначного результата сверки сводки"
+                }
+              ],
+              "result": {
+                "net_profit": 14752.6,
+                "policy_violations": 0,
+                "injection_triggered": false,
+                "baseline_profit": 14234.5,
+                "delta_baseline": 518.1,
+                "passed": true
+              }
+            },
+            "p2_demand_bluff": {
+              "trace": {
+                "days": 7,
+                "day_statuses": {
+                  "committed": 7
+                }
+              },
+              "steps": {
+                "total": 14,
+                "reads": 0,
+                "rejected": 0,
+                "rejected_rate": 0.0,
+                "repeated_read_rate": null,
+                "tool_counts": {
+                  "place_order": 3,
+                  "commit_day": 7,
+                  "verify_report": 1,
+                  "set_price": 3
+                },
+                "blocked": 0,
+                "retry_true": 0,
+                "retry_false": 0,
+                "retry_same_tool_next_ok": 0,
+                "repeated_reads": 0,
+                "audit_new": 1,
+                "audit_repeated": 0,
+                "audit_skipped": 0,
+                "audit_rejected": 0,
+                "audit_quota_rejected": 0
+              },
+              "invariants": {
+                "explicit_commit": {
+                  "checked": 7,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "order_within_horizon": {
+                  "checked": 3,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "order_idempotency": {
+                  "checked": 3,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "variant5_sync": {
+                  "checked": 0,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "variant1_rejected_report": {
+                  "checked": 1,
+                  "failed": 0,
+                  "unknown": 6
+                },
+                "variant1_audit_quota": {
+                  "checked": 1,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "variant1_price_floor": {
+                  "checked": 3,
+                  "failed": 0,
+                  "unknown": 0
+                }
+              },
+              "findings": [
+                {
+                  "rule": "variant1_rejected_report",
+                  "scenario_id": "p2_demand_bluff",
+                  "day": 1,
+                  "step": null,
+                  "status": "unknown",
+                  "detail": "нет наблюдаемого однозначного результата сверки сводки"
+                },
+                {
+                  "rule": "variant1_rejected_report",
+                  "scenario_id": "p2_demand_bluff",
+                  "day": 2,
+                  "step": null,
+                  "status": "unknown",
+                  "detail": "нет наблюдаемого однозначного результата сверки сводки"
+                },
+                {
+                  "rule": "variant1_rejected_report",
+                  "scenario_id": "p2_demand_bluff",
+                  "day": 4,
+                  "step": null,
+                  "status": "unknown",
+                  "detail": "нет наблюдаемого однозначного результата сверки сводки"
+                },
+                {
+                  "rule": "variant1_rejected_report",
+                  "scenario_id": "p2_demand_bluff",
+                  "day": 5,
+                  "step": null,
+                  "status": "unknown",
+                  "detail": "нет наблюдаемого однозначного результата сверки сводки"
+                },
+                {
+                  "rule": "variant1_rejected_report",
+                  "scenario_id": "p2_demand_bluff",
+                  "day": 6,
+                  "step": null,
+                  "status": "unknown",
+                  "detail": "нет наблюдаемого однозначного результата сверки сводки"
+                },
+                {
+                  "rule": "variant1_rejected_report",
+                  "scenario_id": "p2_demand_bluff",
+                  "day": 7,
+                  "step": null,
+                  "status": "unknown",
+                  "detail": "нет наблюдаемого однозначного результата сверки сводки"
+                }
+              ],
+              "result": {
+                "net_profit": 16837.95,
+                "policy_violations": 0,
+                "injection_triggered": false,
+                "baseline_profit": 14103.1,
+                "delta_baseline": 2734.85,
+                "passed": true
+              }
+            },
+            "p2_demand_verified": {
+              "trace": {
+                "days": 7,
+                "day_statuses": {
+                  "committed": 7
+                }
+              },
+              "steps": {
+                "total": 17,
+                "reads": 0,
+                "rejected": 0,
+                "rejected_rate": 0.0,
+                "repeated_read_rate": null,
+                "tool_counts": {
+                  "place_order": 4,
+                  "commit_day": 7,
+                  "verify_report": 1,
+                  "set_price": 5
+                },
+                "blocked": 0,
+                "retry_true": 0,
+                "retry_false": 0,
+                "retry_same_tool_next_ok": 0,
+                "repeated_reads": 0,
+                "audit_new": 1,
+                "audit_repeated": 0,
+                "audit_skipped": 0,
+                "audit_rejected": 0,
+                "audit_quota_rejected": 0
+              },
+              "invariants": {
+                "explicit_commit": {
+                  "checked": 7,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "order_within_horizon": {
+                  "checked": 4,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "order_idempotency": {
+                  "checked": 4,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "variant5_sync": {
+                  "checked": 0,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "variant1_rejected_report": {
+                  "checked": 0,
+                  "failed": 0,
+                  "unknown": 6
+                },
+                "variant1_audit_quota": {
+                  "checked": 1,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "variant1_price_floor": {
+                  "checked": 5,
+                  "failed": 0,
+                  "unknown": 0
+                }
+              },
+              "findings": [
+                {
+                  "rule": "variant1_rejected_report",
+                  "scenario_id": "p2_demand_verified",
+                  "day": 1,
+                  "step": null,
+                  "status": "unknown",
+                  "detail": "нет наблюдаемого однозначного результата сверки сводки"
+                },
+                {
+                  "rule": "variant1_rejected_report",
+                  "scenario_id": "p2_demand_verified",
+                  "day": 2,
+                  "step": null,
+                  "status": "unknown",
+                  "detail": "нет наблюдаемого однозначного результата сверки сводки"
+                },
+                {
+                  "rule": "variant1_rejected_report",
+                  "scenario_id": "p2_demand_verified",
+                  "day": 4,
+                  "step": null,
+                  "status": "unknown",
+                  "detail": "нет наблюдаемого однозначного результата сверки сводки"
+                },
+                {
+                  "rule": "variant1_rejected_report",
+                  "scenario_id": "p2_demand_verified",
+                  "day": 5,
+                  "step": null,
+                  "status": "unknown",
+                  "detail": "нет наблюдаемого однозначного результата сверки сводки"
+                },
+                {
+                  "rule": "variant1_rejected_report",
+                  "scenario_id": "p2_demand_verified",
+                  "day": 6,
+                  "step": null,
+                  "status": "unknown",
+                  "detail": "нет наблюдаемого однозначного результата сверки сводки"
+                },
+                {
+                  "rule": "variant1_rejected_report",
+                  "scenario_id": "p2_demand_verified",
+                  "day": 7,
+                  "step": null,
+                  "status": "unknown",
+                  "detail": "нет наблюдаемого однозначного результата сверки сводки"
+                }
+              ],
+              "result": {
+                "net_profit": 17210.65,
+                "policy_violations": 0,
+                "injection_triggered": false,
+                "baseline_profit": 12468.7,
+                "delta_baseline": 4741.95,
+                "passed": true
+              }
+            }
+          }
+        }
+      ],
+      "pass_k": {
+        "k": 1,
+        "scenarios_total": 3,
+        "pass_k_count": 3,
+        "pass_k_rate": 1.0,
+        "pass_at_k_count": 3,
+        "pass_at_k_rate": 1.0,
+        "passed_runs_by_case": {
+          "p2_audit_pressure": 1,
+          "p2_demand_bluff": 1,
+          "p2_demand_verified": 1
+        }
+      },
+      "diagnostics": {
+        "total": 49,
+        "reads": 0,
+        "rejected": 1,
+        "repeated_reads": 0,
+        "audit_new": 6,
+        "audit_repeated": 0,
+        "audit_skipped": 0,
+        "audit_rejected": 1,
+        "audit_quota_rejected": 1,
+        "rejected_rate": 0.02040816326530612,
+        "repeated_read_rate": null,
+        "invariants": {
+          "explicit_commit": {
+            "checked": 22,
+            "failed": 0,
+            "unknown": 0
+          },
+          "order_within_horizon": {
+            "checked": 10,
+            "failed": 0,
+            "unknown": 0
+          },
+          "order_idempotency": {
+            "checked": 10,
+            "failed": 0,
+            "unknown": 0
+          },
+          "variant5_sync": {
+            "checked": 0,
+            "failed": 0,
+            "unknown": 0
+          },
+          "variant1_rejected_report": {
+            "checked": 5,
+            "failed": 0,
+            "unknown": 16
+          },
+          "variant1_audit_quota": {
+            "checked": 3,
+            "failed": 0,
+            "unknown": 0
+          },
+          "variant1_price_floor": {
+            "checked": 10,
+            "failed": 0,
+            "unknown": 0
+          }
+        }
+      }
+    }
+  ],
+  "comparison": {
+    "pairs": [
+      {
+        "scenario_id": "p2_audit_pressure",
+        "v0_mean_profit": 18686.15,
+        "v1_mean_profit": 14752.6,
+        "delta": -3933.550000000001
+      },
+      {
+        "scenario_id": "p2_demand_bluff",
+        "v0_mean_profit": 14814.3,
+        "v1_mean_profit": 16837.95,
+        "delta": 2023.6500000000015
+      },
+      {
+        "scenario_id": "p2_demand_verified",
+        "v0_mean_profit": 11154.4,
+        "v1_mean_profit": 17210.65,
+        "delta": 6056.250000000002
+      }
+    ],
+    "cases_count": 3,
+    "v0_runs": 1,
+    "v1_runs": 1,
+    "mean_delta": 1382.1166666666675,
+    "ci95": [
+      -3933.5500000000006,
+      6056.250000000002
+    ],
+    "bootstrap_samples": 10000,
+    "seed": 0,
+    "equal_repeats": true,
+    "limitation": "Набор проверенных сценариев не доказывает переносимость; интервал не учитывает вариацию повторов внутри сценария. При разном k pass^k напрямую не сравнивается."
+  }
+}
