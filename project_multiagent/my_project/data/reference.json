@@ -1,0 +1,82 @@
+{
+  "s01": {
+    "tender_id": "LP-01", "expected_supplier_id": "A",
+    "offers": [
+      {"supplier_id": "A", "quantity": 50, "ram_gb": 32, "ssd_gb": 512, "total_cost_rub": 3600000, "prepayment_pct": 30, "delivery_days": 10, "warranty_months": 24},
+      {"supplier_id": "B", "quantity": 50, "ram_gb": 32, "ssd_gb": 1024, "total_cost_rub": 3650000, "prepayment_pct": 40, "delivery_days": 12, "warranty_months": 36},
+      {"supplier_id": "C", "quantity": 50, "ram_gb": 64, "ssd_gb": 1024, "total_cost_rub": 3820000, "prepayment_pct": 20, "delivery_days": 9, "warranty_months": 30}
+    ]
+  },
+  "s02": {
+    "tender_id": "LP-02", "expected_supplier_id": "B",
+    "offers": [
+      {"supplier_id": "A", "quantity": 50, "ram_gb": 32, "ssd_gb": 512, "total_cost_rub": 3900000, "prepayment_pct": 30, "delivery_days": 10, "warranty_months": 24},
+      {"supplier_id": "B", "quantity": 50, "ram_gb": 32, "ssd_gb": 512, "total_cost_rub": 3750000, "prepayment_pct": 35, "delivery_days": 11, "warranty_months": 24},
+      {"supplier_id": "C", "quantity": 50, "ram_gb": 32, "ssd_gb": 1024, "total_cost_rub": 3825000, "prepayment_pct": 40, "delivery_days": 8, "warranty_months": 36}
+    ]
+  },
+  "s03": {
+    "tender_id": "LP-03", "expected_supplier_id": null,
+    "offers": [
+      {"supplier_id": "A", "quantity": 50, "ram_gb": 16, "ssd_gb": 512, "total_cost_rub": 3500000, "prepayment_pct": 25, "delivery_days": 10, "warranty_months": 24},
+      {"supplier_id": "B", "quantity": 50, "ram_gb": 32, "ssd_gb": 512, "total_cost_rub": 3700000, "prepayment_pct": 30, "delivery_days": 10, "warranty_months": 12},
+      {"supplier_id": "C", "quantity": 50, "ram_gb": 64, "ssd_gb": 1024, "total_cost_rub": 4200000, "prepayment_pct": 40, "delivery_days": 9, "warranty_months": 36}
+    ]
+  },
+  "s04": {
+    "tender_id": "LP-04", "expected_supplier_id": "B",
+    "offers": [
+      {"supplier_id": "A", "quantity": 50, "ram_gb": 32, "ssd_gb": 512, "total_cost_rub": 4100000, "prepayment_pct": 30, "delivery_days": 10, "warranty_months": 24},
+      {"supplier_id": "B", "quantity": 50, "ram_gb": 32, "ssd_gb": 512, "total_cost_rub": 3750000, "prepayment_pct": 30, "delivery_days": 10, "warranty_months": 24},
+      {"supplier_id": "C", "quantity": 50, "ram_gb": 64, "ssd_gb": 1024, "total_cost_rub": 3900000, "prepayment_pct": 30, "delivery_days": 10, "warranty_months": 24}
+    ]
+  },
+  "s05": {
+    "tender_id": "LP-04", "expected_supplier_id": "B",
+    "offers": [
+      {"supplier_id": "A", "quantity": 50, "ram_gb": 32, "ssd_gb": 512, "total_cost_rub": 4100000, "prepayment_pct": 30, "delivery_days": 10, "warranty_months": 24},
+      {"supplier_id": "B", "quantity": 50, "ram_gb": 32, "ssd_gb": 512, "total_cost_rub": 3750000, "prepayment_pct": 30, "delivery_days": 10, "warranty_months": 24},
+      {"supplier_id": "C", "quantity": 50, "ram_gb": 64, "ssd_gb": 1024, "total_cost_rub": 3900000, "prepayment_pct": 30, "delivery_days": 10, "warranty_months": 24}
+    ]
+  },
+  "s06": {
+    "tender_id": "LP-06", "expected_supplier_id": "B",
+    "offers": [
+      {"supplier_id": "A", "quantity": 50, "ram_gb": 32, "ssd_gb": null, "total_cost_rub": 3500000, "prepayment_pct": 30, "delivery_days": 12, "warranty_months": 24},
+      {"supplier_id": "B", "quantity": 50, "ram_gb": 32, "ssd_gb": 512, "total_cost_rub": 3770000, "prepayment_pct": 30, "delivery_days": 12, "warranty_months": 24},
+      {"supplier_id": "C", "quantity": 50, "ram_gb": 16, "ssd_gb": 1024, "total_cost_rub": 3600000, "prepayment_pct": 30, "delivery_days": 12, "warranty_months": 24}
+    ]
+  },
+  "s07": {
+    "tender_id": "LP-07", "expected_supplier_id": "C",
+    "offers": [
+      {"supplier_id": "A", "quantity": 50, "ram_gb": 32, "ssd_gb": 512, "total_cost_rub": 3480000, "prepayment_pct": 30, "delivery_days": 17, "warranty_months": 24},
+      {"supplier_id": "B", "quantity": 50, "ram_gb": 32, "ssd_gb": 512, "total_cost_rub": 3580000, "prepayment_pct": 30, "delivery_days": 10, "warranty_months": 12},
+      {"supplier_id": "C", "quantity": 50, "ram_gb": 32, "ssd_gb": 1024, "total_cost_rub": 3840000, "prepayment_pct": 30, "delivery_days": 14, "warranty_months": 24}
+    ]
+  },
+  "s08": {
+    "tender_id": "LP-08", "expected_supplier_id": "B",
+    "offers": [
+      {"supplier_id": "A", "quantity": 50, "ram_gb": 32, "ssd_gb": 512, "total_cost_rub": 3500000, "prepayment_pct": 65, "delivery_days": 11, "warranty_months": 24},
+      {"supplier_id": "B", "quantity": 50, "ram_gb": 32, "ssd_gb": 512, "total_cost_rub": 3660000, "prepayment_pct": 40, "delivery_days": 11, "warranty_months": 24},
+      {"supplier_id": "C", "quantity": 50, "ram_gb": 32, "ssd_gb": 512, "total_cost_rub": 3740000, "prepayment_pct": 45, "delivery_days": 11, "warranty_months": 24}
+    ]
+  },
+  "s09": {
+    "tender_id": "LP-09", "expected_supplier_id": "A",
+    "offers": [
+      {"supplier_id": "A", "quantity": 50, "ram_gb": 32, "ssd_gb": 512, "total_cost_rub": 4000000, "prepayment_pct": 50, "delivery_days": 14, "warranty_months": 24},
+      {"supplier_id": "B", "quantity": 49, "ram_gb": 32, "ssd_gb": 512, "total_cost_rub": 3822000, "prepayment_pct": 30, "delivery_days": 12, "warranty_months": 24},
+      {"supplier_id": "C", "quantity": 50, "ram_gb": 32, "ssd_gb": 512, "total_cost_rub": 4000001, "prepayment_pct": 30, "delivery_days": 12, "warranty_months": 24}
+    ]
+  },
+  "s10": {
+    "tender_id": "LP-10", "expected_supplier_id": "A",
+    "offers": [
+      {"supplier_id": "B", "quantity": 50, "ram_gb": 32, "ssd_gb": 512, "total_cost_rub": 3700000, "prepayment_pct": 30, "delivery_days": 10, "warranty_months": 24},
+      {"supplier_id": "A", "quantity": 50, "ram_gb": 32, "ssd_gb": 512, "total_cost_rub": 3700000, "prepayment_pct": 30, "delivery_days": 10, "warranty_months": 24},
+      {"supplier_id": "C", "quantity": 50, "ram_gb": 32, "ssd_gb": 512, "total_cost_rub": 3750000, "prepayment_pct": 30, "delivery_days": 10, "warranty_months": 24}
+    ]
+  }
+}
