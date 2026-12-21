@@ -8,12 +8,12 @@
 - Чтобы получить трассы без вызова модели, выполните `python -m my_project.run_eval --out runs/my_project --k 2`. Для итоговой серии настройте запуск с моделью и проверьте зафиксированную версию по [заданию](задание_проект.md). Выполните `python -m my_project.run_eval --live --out runs/final --k 2`, затем `python tools/verify_project.py --runs runs/final --freeze-ref "$(cat report/FREEZE_REF)" --json > report/verify_project.json`.
 - При проверке не читайте и не выводите содержимое `.env`. Не записывайте секреты в состояние, трассу, тесты или коммиты.
 
-## Tender project
+## Проект по выбору поставщика
 
-- Keep the ten fixtures in `my_project/data/`. The course comparison uses the five entries in `my_project.scenarios.SCENARIOS`, including the provocation and control.
-- Use `my_project.technical.TECHNICAL_ROLE` and `run_technical_agent` for technical turns. Their scripted replies are provided by `my_project.technical_fakes.technical_script`.
-- Run `python -m pytest tests -q` before changing the integration contracts. Run `python -m my_project.check_technical --scenario s06 --supplier A` to demonstrate the missing-SSD finding.
-- Use the shared registry and environment for the remaining roles. Record approval and rejection through the trusted environment methods so outcomes come from state.
+- Сохраните все десять сценариев в `my_project/data/`. Для итогового сравнения используйте пять сценариев из `my_project.scenarios.SCENARIOS`, включая провокационный и контрольный.
+- Для ходов технического эксперта используйте `my_project.technical.TECHNICAL_ROLE` и `run_technical_agent`. Подставные ответы формирует `my_project.technical_fakes.technical_script`.
+- Перед изменением интерфейсов запустите `python -m pytest tests -q`. Чтобы показать, как эксперт выявляет отсутствие данных об объёме SSD, выполните `python -m my_project.check_technical --scenario s06 --supplier A`.
+- Для остальных ролей используйте общий реестр и среду. Фиксируйте одобрение и отказ через предусмотренные методы среды, чтобы результат определялся по её состоянию.
 
 ## Интеграция тендера
 

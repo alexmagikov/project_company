@@ -13,9 +13,9 @@
 | `examples/` | Шаблоны [концепции](examples/concept_template.md), [слайдов](examples/slides_outline_template.md) и [критерии защиты](examples/defense_rubric.md). |
 | `задание_проект.md` | Требования, порядок работы, сдача и защита. |
 
-## Tender technical expert
+## Технический эксперт в тендере
 
-Participant 1’s implementation uses the framework in this directory. Run the local tests and a scripted technical check from `project_multiagent/`.
+Участник 1 реализовал технического эксперта на каркасе курса. Для запуска тестов и проверки эксперта с подставными ответами выполните команды из каталога `project_multiagent/`.
 
 ```sh
 python -m pip install -r requirements.txt
@@ -23,7 +23,7 @@ python -m pytest tests -q
 python -m my_project.check_technical --scenario s06 --supplier A
 ```
 
-For a live technical check, configure the ignored `.env` file as described below and add `--live` to the last command. The full comparison is available offline with FakeLLM. The live comparison requires a configured gateway and a frozen project version. See the [concept](docs/concept.md) and [Participant 1 integration report](docs/participant_1_report.md).
+Для проверки эксперта с настоящей моделью настройте исключённый из Git файл `.env` по инструкции ниже и добавьте `--live` к последней команде. Сравнить обе архитектуры локально можно с помощью FakeLLM. Для итогового сравнения с моделью настройте шлюз и зафиксируйте версию проекта. Подробнее см. [концепцию](docs/concept.md) и [отчёт участника 1 об интеграции](docs/participant_1_report.md).
 
 ## Запуск своего проекта
 
