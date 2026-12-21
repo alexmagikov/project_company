@@ -1,6 +1,18 @@
-"""Инструменты команды."""
+"""Participant 1 READ tools registered in the course framework."""
 
-from framework import Registry
+from dataclasses import asdict
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from framework import READ, Registry
+
+
+class RequirementsArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+
+class SupplierArgs(RequirementsArgs):
+    supplier_id: str = Field(min_length=1)
 
 
 def approve_action(tool, args, ctx):
@@ -10,8 +22,13 @@ def approve_action(tool, args, ctx):
 
 def build_registry():
     registry = Registry()
-    # TODO: добавьте не менее трёх инструментов со схемами Pydantic, в том числе
-    # хотя бы один DANGEROUS. Укажите класс последствий и область доступа.
-    # Проверьте, что повтор вызова с тем же ключом и теми же аргументами
-    # не меняет состояние повторно.
+
+    @registry.tool("get_requirements", "Read the current tender requirements.", RequirementsArgs, READ, "requirements")
+    def get_requirements(ctx, args):
+        return asdict(ctx.env.requirements)
+
+    @registry.tool("get_technical_offer", "Read a supplier's technical offer.", SupplierArgs, READ, "technical")
+    def get_technical_offer(ctx, args):
+        return asdict(ctx.env.offer_document(args.supplier_id, "technical"))
+
     return registry
