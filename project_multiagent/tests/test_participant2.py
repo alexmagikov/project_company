@@ -126,7 +126,8 @@ def test_register_participant2_tools_exposes_expected_read_tools():
     schemas = {schema["name"]: schema for schema in registry.schemas()}
     assert set(schemas) == {"get_financial_offer", "get_supplier_terms", "calculate_total_cost"}
     assert "supplier_id" in schemas["get_financial_offer"]["input_schema"]["properties"]
-    assert "supplier_id" in schemas["calculate_total_cost"]["input_schema"]["properties"]
+    calc_props = schemas["calculate_total_cost"]["input_schema"]["properties"]
+    assert {"supplier_id", "quantity", "unit_price_rub"}.issubset(calc_props.keys())
 
 
 def test_financial_and_risk_role_specs_have_limited_rights():
@@ -157,7 +158,18 @@ def test_build_single_runs_with_fakellm_and_reads_financial_data():
     llm = FakeLLM([
         {"tool": "get_requirements", "args": {}},
         {"tool": "get_financial_offer", "args": {"supplier_id": "s2"}},
-        {"tool": "calculate_total_cost", "args": {"supplier_id": "s2"}},
+        {
+            "tool": "calculate_total_cost",
+            "args": {
+                "supplier_id": "s2",
+                "quantity": 50,
+                "unit_price_rub": 68_000,
+                "delivery_cost_rub": 0,
+                "delivery_included": True,
+                "hidden_fees_rub": 300_000,
+                "discount_percent": 5,
+            },
+        },
         "Скрытые расходы делают s2 менее выгодным.",
     ])
 
@@ -172,7 +184,7 @@ def test_build_single_runs_with_fakellm_and_reads_financial_data():
         "get_financial_offer",
         "calculate_total_cost",
     ]
-    assert result.steps[2]["observation"]["result"]["total_cost"] == 3_530_000
+    assert result.steps[2]["observation"]["result"]["total_cost_rub"] == 3_530_000
 
 
 def test_fake_single_script_contains_cost_calculation_for_each_supplier():

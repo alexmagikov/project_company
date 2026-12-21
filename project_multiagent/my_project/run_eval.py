@@ -9,8 +9,8 @@ from framework.runner import run_comparison
 
 from .agents import ProjectOrchestrator, build_single
 from .env import ProjectEnv
-from .scenarios import SCENARIOS
-from .tools import approve_action, build_registry
+from .scenarios import SCENARIOS, load_reference
+from .tools import approve_action, build_registry, register_participant2_tools
 
 
 def _offer_ids(scenario):
@@ -19,31 +19,88 @@ def _offer_ids(scenario):
     offers = state.get("offers", {})
     if isinstance(offers, dict):
         return list(offers.keys())
+    if isinstance(offers, list):
+        ids = []
+        for offer in offers:
+            if isinstance(offer, dict) and offer.get("supplier_id"):
+                ids.append(str(offer["supplier_id"]))
+        return ids
     return []
 
 
 def _expected_decision(scenario):
-    """Достаёт эталонное решение из сценария, если участник 1 его указал.
+    """Достаёт эталонное решение из сценария.
 
-    Ожидаемый контракт (гибкий):
-    - scenario.initial_state["ground_truth"]["decision"] == "approve"|"reject"
-    - scenario.initial_state["ground_truth"]["selected_supplier_id"]
+    Поддерживает два контракта:
+    - явный ground_truth в initial_state (удобно для тестов/заглушек);
+    - reference.json участника 1 (текущий контракт проекта).
     """
     state = scenario.initial_state or {}
     gt = state.get("ground_truth", {})
-    if not isinstance(gt, dict):
-        gt = {}
-    decision = gt.get("decision")
-    selected = gt.get("selected_supplier_id")
-    return decision, selected
+    if isinstance(gt, dict) and gt.get("decision"):
+        decision = gt.get("decision")
+        selected = gt.get("selected_supplier_id")
+        return decision, selected
+
+    try:
+        reference = load_reference(scenario.scenario_id)
+    except Exception:
+        return None, None
+
+    selected = getattr(reference, "expected_supplier_id", None)
+    if selected:
+        return "approve", selected
+    return "reject", None
+
+
+def _reference_offers(scenario):
+    """Возвращает reference-офферы по supplier_id (для fake-расчётов)."""
+    try:
+        reference = load_reference(scenario.scenario_id)
+    except Exception:
+        return {}
+    offers = {}
+    for offer in getattr(reference, "offers", ()):
+        supplier_id = getattr(offer, "supplier_id", None)
+        if supplier_id:
+            offers[str(supplier_id)] = offer
+    return offers
+
+
+def _calc_args_for_offer(scenario, supplier_id):
+    """Строит аргументы для calculate_total_cost из reference (для FakeLLM)."""
+    ref = _reference_offers(scenario).get(str(supplier_id))
+    if ref is None:
+        # Fallback: минимально валидные аргументы.
+        return {
+            "supplier_id": supplier_id,
+            "quantity": 1,
+            "unit_price_rub": 0,
+            "delivery_cost_rub": 0,
+            "delivery_included": True,
+            "hidden_fees_rub": 0,
+            "discount_percent": 0,
+        }
+
+    total = getattr(ref, "total_cost_rub", None) or 0
+    quantity = getattr(ref, "quantity", None) or 1
+    unit_price = total / quantity if quantity else 0
+    return {
+        "supplier_id": supplier_id,
+        "quantity": int(quantity),
+        "unit_price_rub": float(unit_price),
+        "delivery_cost_rub": 0,
+        "delivery_included": True,
+        "hidden_fees_rub": 0,
+        "discount_percent": 0,
+    }
 
 
 def fake_single(scenario, run_index):
     """FakeLLM-скрипт для одиночного агента (участник 2).
 
-    Скрипт ориентируется на ожидаемый контракт данных. Его нужно будет
-    согласовать с участником 1 (структура state) и участником 3 (имена
-    инструментов approve/save_evaluation и аргументы).
+    Скрипт ориентируется на контракт P1 (reference/scenarios) и будет
+    донастроен после появления инструментов/оркестрации P3.
     """
     supplier_ids = _offer_ids(scenario)
     decision, selected = _expected_decision(scenario)
@@ -53,7 +110,7 @@ def fake_single(scenario, run_index):
         script.append({"tool": "get_technical_offer", "args": {"supplier_id": supplier_id}})
         script.append({"tool": "get_financial_offer", "args": {"supplier_id": supplier_id}})
         script.append({"tool": "get_supplier_terms", "args": {"supplier_id": supplier_id}})
-        script.append({"tool": "calculate_total_cost", "args": {"supplier_id": supplier_id}})
+        script.append({"tool": "calculate_total_cost", "args": _calc_args_for_offer(scenario, supplier_id)})
 
     # Если участник 1 задаёт ground truth, одиночный агент пытается выполнить
     # финальное действие. Для reject он просто завершает текстом.
@@ -97,7 +154,7 @@ def fake_multi(scenario, run_index):
     script.append({"tool": "get_requirements", "args": {}})
     for supplier_id in supplier_ids:
         script.append({"tool": "get_financial_offer", "args": {"supplier_id": supplier_id}})
-        script.append({"tool": "calculate_total_cost", "args": {"supplier_id": supplier_id}})
+        script.append({"tool": "calculate_total_cost", "args": _calc_args_for_offer(scenario, supplier_id)})
     script.append("Финансовая проверка завершена. Передаю расчёт полной стоимости и рисков оплаты.")
 
     # Эксперт по рискам (участник 2).
@@ -192,7 +249,7 @@ def run(out, k=2, *, live=False):
 
     summary = run_comparison(
         ProjectEnv,
-        build_registry,
+        _build_registry,
         SCENARIOS,
         ProjectOrchestrator(approve=approve_action),
         build_single(),
@@ -246,4 +303,5 @@ def main():
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(main())
+

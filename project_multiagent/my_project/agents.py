@@ -23,7 +23,7 @@ FINANCIAL_EXPERT_PROMPT = """\
 Действуй строго по данным инструментов:
 1) Получи техническое задание (get_requirements), чтобы знать бюджет и базовые условия.
 2) Для каждого релевантного поставщика получи финансовое предложение (get_financial_offer).
-3) Обязательно вызови calculate_total_cost для проверки полной стоимости (цена*количество + доставка + скрытые платежи - скидка).
+3) Извлеки из предложения числа и обязательно вызови calculate_total_cost (supplier_id, quantity, unit_price_rub, delivery_cost_rub, delivery_included, hidden_fees_rub, discount_percent) для детерминированного расчёта полной стоимости.
 4) Проверь бюджет, предоплату, скидки, скрытые/дополнительные платежи и неоднозначности оплаты.
 
 Не выдумывай числа. Если данных не хватает, явно пометь это как риск/неопределённость.
@@ -53,7 +53,7 @@ FINANCIAL_EXPERT = RoleSpec(
     ),
     # "shared" — на случай, если get_requirements будет в общей области;
     # "financial" — собственные инструменты участника 2.
-    allowed_scopes=frozenset({"shared", "financial"}),
+    allowed_scopes=frozenset({"requirements", "shared", "financial"}),
     system_prompt=FINANCIAL_EXPERT_PROMPT,
     max_steps=8,
     color="#0f766e",
@@ -63,7 +63,7 @@ RISK_EXPERT = RoleSpec(
     name="risk_expert",
     title="Эксперт по рискам",
     allowed_tools=frozenset({"get_requirements", "get_supplier_terms"}),
-    allowed_scopes=frozenset({"shared", "risk"}),
+    allowed_scopes=frozenset({"requirements", "shared", "risk"}),
     system_prompt=RISK_EXPERT_PROMPT,
     max_steps=6,
     color="#b45309",
@@ -111,4 +111,5 @@ def build_single(**limits):
         ),
         approve=approve_action,
         **limits,
-    )
+    )
+

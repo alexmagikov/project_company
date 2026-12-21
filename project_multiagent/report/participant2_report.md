@@ -38,13 +38,14 @@
 
 Инструмент возвращает структурированный результат (все компоненты), чтобы финансовый эксперт и отчёт могли объяснить итоговую цену.
 
-### Контракт данных (ожидание от P1)
+### Контракт данных (после интеграции с P1)
 
-Инструменты читают `ctx.env.snapshot()["offers"][supplier_id]`. Ожидаемые поля offer:
+P1 использует текстовые документы оффера (`technical`/`financial`/`terms` как строки) и env-методы `requirements` / `offer_document()` / `supplier_ids`.
 
-`name`, `quantity`, `unit_price`, `delivery_cost`, `delivery_included`, `discount_percent`, `prepayment_percent`, `payment_terms`, `hidden_fees` (`[{name, amount}]`), `delivery_days`, `warranty_years`, `penalty_clause`, `contract_exclusions`, `availability_note`, `risk_notes`.
-
-Если P1 использует другие имена полей, потребуется согласованная правка маппинга.
+Адаптация P2:
+- `get_financial_offer` и `get_supplier_terms` читают P1-документы через `ctx.env.offer_document(...)` (есть fallback на старый dict-контракт).
+- `calculate_total_cost` сделан как детерминированный калькулятор: агент извлекает числа из финансового текста и передаёт их аргументами (`quantity`, `unit_price_rub`, `delivery_cost_rub`, `delivery_included`, `hidden_fees_rub`, `discount_percent`).
+- Для совместимости ролей `get_requirements` зарегистрирован со scope `shared` (у P1 было `requirements`) — это нужно согласовать с командой.
 
 ## 3. Реализованные агенты
 
