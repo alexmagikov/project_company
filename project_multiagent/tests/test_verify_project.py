@@ -28,7 +28,7 @@ def test_integrity_detects_empty_constant_and_alias(tmp_path):
 def test_architecture_needs_real_handoffs(recorded, tmp_path):
     copytree(recorded, tmp_path, dirs_exist_ok=True)
     concept = tmp_path / "concept.md"
-    concept.write_text("План команды")
+    concept.write_text("План команды", encoding="utf-8")
     rows = verify_module.read_traces(tmp_path)
     assert verify_module.architecture(tmp_path, concept, None, True, rows)["ok"]
     for row in rows["multi"]:

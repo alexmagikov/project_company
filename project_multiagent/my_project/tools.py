@@ -1,15 +1,21 @@
 """Инструменты команды."""
 
-from pydantic import BaseModel, Field
+from dataclasses import asdict
+
+from pydantic import BaseModel, ConfigDict, Field
 
 from framework import READ, Registry
 
+class RequirementsArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
 
-class SupplierIdArgs(BaseModel):
+
+class SupplierArgs(BaseModel):
     """Аргументы для чтения/расчёта по одному поставщику."""
-
+    model_config = ConfigDict(extra="forbid", strict=True)
     supplier_id: str = Field(min_length=1, description="Идентификатор поставщика из тендера")
 
+SupplierIdArgs = SupplierArgs
 
 def _get_offer(ctx, supplier_id: str) -> dict:
     """Возвращает предложение поставщика из состояния среды.
@@ -166,17 +172,19 @@ def register_participant2_tools(registry: Registry) -> None:
 
 def build_registry():
     registry = Registry()
-    # Участник 2: READ-инструменты для финансового эксперта и эксперта по рискам.
-    register_participant2_tools(registry)
 
-    # TODO (участник 1): добавить get_requirements(), get_technical_offer() и
-    # другие READ-инструменты, необходимые техническому эксперту.
-    # Рекомендуемые scope: "shared"/"technical".
+    @registry.tool("get_requirements", "Read the current tender requirements.", RequirementsArgs, READ, "requirements")
+    def get_requirements(ctx, args):
+        return asdict(ctx.env.requirements)
+
+    @registry.tool("get_technical_offer", "Read a supplier's technical offer.", SupplierArgs, READ, "technical")
+    def get_technical_offer(ctx, args):
+        return asdict(ctx.env.offer_document(args.supplier_id, "technical"))
+    
+    # Участник 2: финансовые/рисковые READ-инструменты.
+    register_participant2_tools(registry)
 
     # TODO (участник 3): добавить save_evaluation() (WRITE) и
     # approve_purchase() (DANGEROUS, с idempotency_key и approve_action).
-    # Рекомендуемые scope: "management".
 
-    # Важно: у проекта должно быть >=3 инструментов всего и >=1 DANGEROUS.
-    # После интеграции не забудьте проверить approve/idempotency.
-    return registry
+    return registry
