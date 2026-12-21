@@ -10,16 +10,7 @@ from .agents import ProjectOrchestrator, build_single
 from .env import ProjectEnv
 from .scenarios import SCENARIOS
 from .tools import approve_action, build_registry
-
-
-def fake_multi(scenario, run_index):
-    # TODO: верните FakeLLM для ролей команды.
-    raise NotImplementedError("добавьте ответы подставной модели")
-
-
-def fake_single(scenario, run_index):
-    # TODO: верните FakeLLM для одиночного агента.
-    raise NotImplementedError("добавьте ответы подставной модели")
+from .scripts import fake_single, fake_multi
 
 
 def run(out, k=2, *, live=False):

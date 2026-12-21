@@ -92,6 +92,16 @@ class ProjectEnv(BaseEnvironment):
         with self._lock:
             return tuple(deepcopy(record) for record in self._evaluations.values())
 
+    def authorize(self, proposal: Approval) -> tuple[bool, str]:
+        """Проверка до записи. Повтор той же операции обрабатывает кэш Registry."""
+        with self._lock:
+            if self._decision is not None:
+                if proposal in self._approvals:
+                    return True, ""
+                return False, "tender_closed"
+            violations = check_approval(self._tender, self._reference, proposal, self._approvals)
+            return not violations, ", ".join(v.code for v in violations)
+
     def record_approval(self, approval: Approval, *, rationale: str = "") -> Approval:
         """Trusted commit after the framework's approval policy authorizes an action."""
         with self._lock:
