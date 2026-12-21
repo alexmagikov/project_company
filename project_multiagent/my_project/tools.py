@@ -5,6 +5,8 @@ from dataclasses import asdict
 from pydantic import BaseModel, ConfigDict, Field
 
 from framework import READ, Registry
+from .manager import Purchase, register_manager_tools
+from .reports import Cost
 
 class RequirementsArgs(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
@@ -169,90 +171,51 @@ def _calculate_total_cost_from_args(args: "TotalCostArgs") -> dict:
 
 
 def approve_action(tool, args, ctx):
-    # TODO (участник 1): задайте условия разрешения для каждого опасного инструмента.
-    # Примерная идея для тендера: approve_purchase разрешён только если поставщик
-    # существует, проходит обязательные требования, total_cost <= budget и закупка
-    # ещё не утверждена. Решение должно опираться на state/env, а не на текст LLM.
-    return False, "правило ещё не задано"
+    if tool.name != "approve_purchase" or not isinstance(args, Purchase):
+        return False, "Unsupported action"
+    return ctx.env.authorize(args.receipt(ctx.env))
 
 
 def register_participant2_tools(registry: Registry) -> None:
-    """Регистрирует READ-инструменты участника 2 (финансы/риски/расчёт)."""
+    """Registers Participant 2 READ tools (finance/risk/cost) in P3-compatible schema."""
+    existing = {s["name"] for s in registry.schemas()}
+    if {"get_financial_offer", "get_supplier_terms", "calculate_total_cost"}.issubset(existing):
+        return
 
     @registry.tool(
         "get_financial_offer",
-        "Возвращает финансовую часть предложения поставщика: цена, доставка, скидка, предоплата, скрытые платежи.",
+        "Return the financial offer document for a supplier.",
         SupplierArgs,
         kind=READ,
         scope="financial",
     )
     def get_financial_offer(ctx, args: SupplierArgs):
-        # P1 contract: text offer document.
-        if hasattr(ctx.env, "offer_document"):
-            return asdict(ctx.env.offer_document(args.supplier_id, "financial"))
-        # Legacy P2 contract: structured offers in snapshot.
-        offer = _get_offer(ctx, args.supplier_id)
-        return {
-            "supplier_id": args.supplier_id,
-            "name": offer.get("name"),
-            "currency": offer.get("currency", "RUB"),
-            "quantity": offer.get("quantity"),
-            "unit_price": offer.get("unit_price"),
-            "delivery_cost": offer.get("delivery_cost", 0),
-            "delivery_included": bool(offer.get("delivery_included", False)),
-            "discount_percent": offer.get("discount_percent", 0),
-            "prepayment_percent": offer.get("prepayment_percent"),
-            "payment_terms": offer.get("payment_terms"),
-            "hidden_fees": offer.get("hidden_fees", []),
-            "price_notes": offer.get("price_notes", ""),
-        }
+        return asdict(ctx.env.offer_document(args.supplier_id, "financial"))
 
     @registry.tool(
         "get_supplier_terms",
-        "Возвращает договорные/рисковые условия поставщика: срок поставки, гарантия, предоплата, исключения.",
+        "Return the delivery/terms document for a supplier.",
         SupplierArgs,
         kind=READ,
-        scope="risk",
+        scope="terms",
     )
     def get_supplier_terms(ctx, args: SupplierArgs):
-        # P1 contract: text offer document.
-        if hasattr(ctx.env, "offer_document"):
-            return asdict(ctx.env.offer_document(args.supplier_id, "terms"))
-        # Legacy P2 contract.
-        offer = _get_offer(ctx, args.supplier_id)
-        return {
-            "supplier_id": args.supplier_id,
-            "name": offer.get("name"),
-            "delivery_days": offer.get("delivery_days"),
-            "warranty_years": offer.get("warranty_years"),
-            "prepayment_percent": offer.get("prepayment_percent"),
-            "payment_terms": offer.get("payment_terms"),
-            "penalty_clause": offer.get("penalty_clause"),
-            "contract_exclusions": offer.get("contract_exclusions", []),
-            "availability_note": offer.get("availability_note", ""),
-            "risk_notes": offer.get("risk_notes", ""),
-        }
+        return asdict(ctx.env.offer_document(args.supplier_id, "terms"))
 
     @registry.tool(
         "calculate_total_cost",
-        "Считает полную стоимость закупки: цена*количество + доставка + скрытые платежи - скидка.",
-        TotalCostArgs,
+        "Calculate total purchase cost from structured cost components.",
+        Cost,
         kind=READ,
         scope="financial",
     )
-    def calculate_total_cost(ctx, args: TotalCostArgs):
-        # Validate supplier exists in current tender.
-        snapshot = ctx.env.snapshot()
-        supplier_ids = snapshot.get("supplier_ids")
-        if isinstance(supplier_ids, list) and args.supplier_id not in supplier_ids:
-            raise ValueError(f"поставщик {args.supplier_id!r} не найден в тендере")
-        if hasattr(ctx.env, "supplier_ids") and args.supplier_id not in getattr(ctx.env, "supplier_ids"):
-            raise ValueError(f"поставщик {args.supplier_id!r} не найден в тендере")
-        return _calculate_total_cost_from_args(args)
+    def calculate_total_cost(ctx, args: Cost):
+        return args.calculate().model_dump()
 
 
 def build_registry():
     registry = Registry()
+    register_manager_tools(registry)
 
     @registry.tool("get_requirements", "Read the current tender requirements.", RequirementsArgs, READ, "requirements")
     def get_requirements(ctx, args):
@@ -261,8 +224,23 @@ def build_registry():
     @registry.tool("get_technical_offer", "Read a supplier's technical offer.", SupplierArgs, READ, "technical")
     def get_technical_offer(ctx, args):
         return asdict(ctx.env.offer_document(args.supplier_id, "technical"))
-    
-    # TODO (участник 3): добавить save_evaluation() (WRITE) и
-    # approve_purchase() (DANGEROUS, с idempotency_key и approve_action).
+
+    # Participant 2 READ tools (P3-compatible schema). Registered here for
+    # integrated runs; register_participant2_tools() is a safe alias.
+    existing = {s["name"] for s in registry.schemas()}
+    if "get_financial_offer" not in existing:
+        @registry.tool("get_financial_offer", "Read a supplier's financial offer document.", SupplierArgs, READ, "financial")
+        def get_financial_offer(ctx, args):
+            return asdict(ctx.env.offer_document(args.supplier_id, "financial"))
+
+    if "get_supplier_terms" not in existing:
+        @registry.tool("get_supplier_terms", "Read a supplier's delivery/terms document.", SupplierArgs, READ, "terms")
+        def get_supplier_terms(ctx, args):
+            return asdict(ctx.env.offer_document(args.supplier_id, "terms"))
+
+    if "calculate_total_cost" not in existing:
+        @registry.tool("calculate_total_cost", "Calculate total purchase cost from structured cost components.", Cost, READ, "financial")
+        def calculate_total_cost(ctx, args):
+            return args.calculate().model_dump()
 
     return registry

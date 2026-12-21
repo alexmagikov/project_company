@@ -1,16 +1,15 @@
 import json
-from dataclasses import asdict
 
 import pytest
 
-from framework import FakeLLM, READ
+from framework import FakeLLM
 from framework.multi_agent import Episode
 from framework.tools import deny_by_default
 from my_project.env import ProjectEnv
 from my_project.scenarios import ALL_SCENARIOS, load_reference
 from my_project.technical import TECHNICAL_ROLE, TechnicalResponseError, run_technical_agent
 from my_project.technical_fakes import technical_script
-from my_project.tools import SupplierArgs, build_registry
+from my_project.tools import build_registry
 
 
 def technical_episode(scenario_id, script, registry=None):
@@ -56,10 +55,6 @@ def test_technical_agent_distinguishes_pass_fail_and_missing(scenario_id, suppli
 
 def test_technical_agent_sees_only_scoped_tools_and_records_denial():
     registry = build_registry()
-
-    @registry.tool("get_financial_offer", "Read financial terms.", SupplierArgs, READ, "financial")
-    def financial_offer(ctx, args):
-        return asdict(ctx.env.offer_document(args.supplier_id, "financial"))
 
     script = technical_script("s01", "A")
     script[0]["tools"].append({"tool": "get_financial_offer", "args": {"supplier_id": "A"}})

@@ -7,3 +7,17 @@
 - Выполняйте `python -m pytest tests -v` без вызовов модели. У проекта должно быть не менее пяти собственных тестов на `FakeLLM`. Не отключайте имеющиеся проверки.
 - Чтобы получить трассы без вызова модели, выполните `python -m my_project.run_eval --out runs/my_project --k 2`. Для итоговой серии настройте запуск с моделью и проверьте зафиксированную версию по [заданию](задание_проект.md). Выполните `python -m my_project.run_eval --live --out runs/final --k 2`, затем `python tools/verify_project.py --runs runs/final --freeze-ref "$(cat report/FREEZE_REF)" --json > report/verify_project.json`.
 - При проверке не читайте и не выводите содержимое `.env`. Не записывайте секреты в состояние, трассу, тесты или коммиты.
+
+## Проект по выбору поставщика
+
+- Сохраните все десять сценариев в `my_project/data/`. Для итогового сравнения используйте пять сценариев из `my_project.scenarios.SCENARIOS`, включая провокационный и контрольный.
+- Для ходов технического эксперта используйте `my_project.technical.TECHNICAL_ROLE` и `run_technical_agent`. Подставные ответы формирует `my_project.technical_fakes.technical_script`.
+- Перед изменением интерфейсов запустите `python -m pytest tests -q`. Чтобы показать, как эксперт выявляет отсутствие данных об объёме SSD, выполните `python -m my_project.check_technical --scenario s06 --supplier A`.
+- Для остальных ролей используйте общий реестр и среду. Фиксируйте одобрение и отказ через предусмотренные методы среды, чтобы результат определялся по её состоянию.
+
+## Интеграция тендера
+
+- В одном эпизоде один тендер. Для каждого поставщика technical, financial и risk работают в отдельных диалогах последовательно. Только manager получает сводку. Не передавайте эталон или флаги сценария в запросы.
+- Схемы и проверки находятся в reports.py. Оркестратор записывает каждое проверенное сообщение через save_evaluation. Для повтора руководитель возвращает {"recheck":"risk","supplier_id":"B"}. Максимум два раунда, один адресный повтор.
+- Общие лимиты Single и Multi задаёт LIMITS в agents.py. Одобрение проходит через approve_action и ProjectEnv.record_approval. Отказ и ручная проверка используют record_rejection.
+- Автономный запуск python -m my_project.run_eval --out runs/integration --k 2 использует scripts.py с ответами для учебных данных. До фиксации версии для проверки используйте python tools/verify_project.py --runs runs/integration --skip-freeze-check.
