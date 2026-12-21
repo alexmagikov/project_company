@@ -13,6 +13,18 @@
 | `examples/` | Шаблоны [концепции](examples/concept_template.md), [слайдов](examples/slides_outline_template.md) и [критерии защиты](examples/defense_rubric.md). |
 | `задание_проект.md` | Требования, порядок работы, сдача и защита. |
 
+## Tender technical expert
+
+Participant 1’s implementation uses the framework in this directory. Run the local tests and a scripted technical check from `project_multiagent/`.
+
+```sh
+python -m pip install -r requirements.txt
+python -m pytest tests -q
+python -m my_project.check_technical --scenario s06 --supplier A
+```
+
+For a live technical check, configure the ignored `.env` file as described below and add `--live` to the last command. The full comparison is available offline with FakeLLM. The live comparison requires a configured gateway and a frozen project version. See the [concept](docs/concept.md) and [Participant 1 integration report](docs/participant_1_report.md).
+
 ## Запуск своего проекта
 
 Нужен Python 3.11 или новее. Выполняйте команды из `project_multiagent/`:
