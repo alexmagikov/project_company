@@ -3,6 +3,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from framework import HandoffMessage
+from .technical import TechnicalResponseError, check_technical_evidence
 
 ID = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)] # Идентификатор тендера, поставщика и т.д.
 Amount = Annotated[int, Field(ge=0)] 
@@ -105,10 +106,14 @@ def validate_report(msg, env, supplier):
             if f.offered is None:
                 if f.status != "missing" or f.evidence is not None:
                     return "Противоречивое отсутствие данных"
-                continue
-            ok = f.offered == f.required if f.field == "quantity" else f.offered >= f.required
-            if f.status != ("pass" if ok else "fail") or not f.evidence or f.evidence not in text:
-                return "Не подтверждено документом"
+            else:
+                ok = f.offered == f.required if f.field == "quantity" else f.offered >= f.required
+                if f.status != ("pass" if ok else "fail"):
+                    return "Вывод не соответствует техническому порогу"
+            try:
+                check_technical_evidence(f.field, f.offered, f.evidence, text)
+            except TechnicalResponseError as exc:
+                return str(exc)
         eligible = all(f.status == "pass" for f in p.findings)
     elif isinstance(p, Financial):
         b = p.cost_breakdown
@@ -116,8 +121,7 @@ def validate_report(msg, env, supplier):
                 b.total != p.total_cost_rub or b.discount > b.subtotal
                 or b.total != b.subtotal - b.discount + b.fees)):
             return "Суммы не сходятся"
-        eligible = (p.total_cost_rub is not None and 0 < p.total_cost_rub <= req.budget_rub
-                    and p.prepayment_pct is not None and p.prepayment_pct <= req.max_prepayment_pct)
+        eligible = financial_eligible(p, req)
     else:
         eligible = (p.delivery_days is not None and p.delivery_days <= req.max_delivery_days
                     and p.warranty_months is not None and p.warranty_months >= req.min_warranty_months)

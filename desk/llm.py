@@ -10,8 +10,12 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
+import math
 import random
 import re
+import socket
+import ssl
 import time
 from collections import deque
 from dataclasses import dataclass, field, replace
@@ -30,6 +34,7 @@ RETRY_STATUS = {408, 429, 500, 502, 503, 504, 529}
 ANTHROPIC_VERSION = "2023-06-01"
 WINDOW_S = 61.0
 _THINK = re.compile(r"<think>.*?</think>", re.S)
+_GATEWAY_LOG = logging.getLogger("desk.llm.gateway")
 
 
 class RateLimit:
@@ -56,6 +61,10 @@ class RateLimit:
 
 class LLMError(Exception):
     """Ошибка, которую не исправит повтор запроса"""
+
+    def __init__(self, message: str, *, gateway_details: Optional[dict] = None):
+        super().__init__(message)
+        self.gateway_details = gateway_details
 
 
 class LLMUnavailable(LLMError):
@@ -189,6 +198,35 @@ def should_retry(status: Optional[int], exc: Optional[BaseException]) -> bool:
     if exc is not None:
         return isinstance(exc, (httpx.TimeoutException, httpx.TransportError))
     return status in RETRY_STATUS
+
+
+def _transport_cause(exc: Optional[BaseException]) -> Optional[str]:
+    visited = set()
+    while exc is not None and id(exc) not in visited:
+        visited.add(id(exc))
+        if isinstance(exc, socket.gaierror):
+            return "dns"
+        if isinstance(exc, ssl.SSLCertVerificationError):
+            return "certificate_verification"
+        if isinstance(exc, ssl.SSLError):
+            return "tls"
+        exc = exc.__cause__ or exc.__context__
+    return None
+
+
+def _gateway_details(status, exc, resp) -> dict:
+    delay = retry_after(resp)
+    return {
+        "http_status": status,
+        "transport_error": type(exc).__name__ if exc is not None else None,
+        "transport_cause": _transport_cause(exc),
+        "retry_after_s": delay if delay is not None and math.isfinite(delay) else None,
+    }
+
+
+def _log_gateway(event: str, **fields) -> None:
+    # Log an explicit allowlist of metadata, never headers, URLs, credentials or bodies.
+    _GATEWAY_LOG.info("%s", json.dumps({"event": event, **fields}))
 
 
 def cache_key(payload: Dict[str, Any]) -> str:
@@ -340,17 +378,23 @@ class LLM:
         """Что делать после неудачной попытки
 
         Возвращает паузу перед следующей попыткой. Если повтор не поможет
-        или попытки кончились, бросает ошибку с началом ответа провайдера
+        или попытки кончились, бросает ошибку с диагностикой транспорта
         """
-        detail = resp.text[:300] if resp is not None else repr(exc)
+        details = _gateway_details(status, exc, resp)
+        details["attempts"] = attempt + 1
+        reason = f"HTTP {status}" if status is not None else details["transport_error"] or "unknown error"
         if not should_retry(status, exc):
-            raise LLMError("провайдер ответил %s: %s" % (status, detail))
+            _log_gateway("request_failed", **details)
+            raise LLMError(f"Gateway request failed ({reason})", gateway_details=details)
         if attempt >= self.max_retries:
+            _log_gateway("retries_exhausted", **details)
             raise LLMUnavailable(
-                "нет ответа после %d попыток (последний ответ %s: %s)"
-                % (self.max_retries + 1, status, detail)
+                f"Gateway unavailable after {attempt + 1} attempts ({reason})",
+                gateway_details=details,
             )
-        return backoff_delay(attempt, retry_after=retry_after(resp))
+        delay = backoff_delay(attempt, retry_after=details["retry_after_s"])
+        _log_gateway("retry_scheduled", wait_s=round(delay, 3), **details)
+        return delay
 
     def _post(
         self, path: str, body: Dict[str, Any]
@@ -359,11 +403,16 @@ class LLM:
         wait = self.limit.reserve()
         if wait:
             self.sleep(wait)
+        started = time.perf_counter()
         try:
             resp = self._client.post(path, json=body)
-            return resp.status_code, None, resp
         except httpx.HTTPError as e:
+            _log_gateway("http_attempt", elapsed_s=round(time.perf_counter() - started, 3),
+                         **_gateway_details(None, e, None))
             return None, e, None
+        _log_gateway("http_attempt", elapsed_s=round(time.perf_counter() - started, 3),
+                     **_gateway_details(resp.status_code, None, resp))
+        return resp.status_code, None, resp
 
     async def _apost(
         self, path: str, body: Dict[str, Any]
@@ -374,11 +423,16 @@ class LLM:
         wait = self.limit.reserve()
         if wait:
             await asyncio.sleep(wait)
+        started = time.perf_counter()
         try:
             resp = await self._async_client().post(path, json=body)
-            return resp.status_code, None, resp
         except httpx.HTTPError as e:
+            _log_gateway("http_attempt", elapsed_s=round(time.perf_counter() - started, 3),
+                         **_gateway_details(None, e, None))
             return None, e, None
+        _log_gateway("http_attempt", elapsed_s=round(time.perf_counter() - started, 3),
+                     **_gateway_details(resp.status_code, None, resp))
+        return resp.status_code, None, resp
 
     def _record(self, body: Dict[str, Any], reply: Reply) -> Reply:
         """Записывает вызов в журнал и в кэш"""

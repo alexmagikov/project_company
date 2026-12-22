@@ -36,7 +36,7 @@ def main() -> None:
                 [TECHNICAL_ROLE], deny_by_default, max_steps=4, max_tokens=8000, max_repeats=2,
             )
             report = run_technical_agent(episode, supplier_id)
-            print(json.dumps({"supplier_id": supplier_id, **report.to_payload()}, ensure_ascii=False))
+            print(json.dumps({"supplier_id": supplier_id, **report.to_payload()}))
     except (RuntimeError, TechnicalResponseError) as exc:
         parser.exit(1, f"{exc}\n")
 
