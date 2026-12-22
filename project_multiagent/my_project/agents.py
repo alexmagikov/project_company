@@ -1,7 +1,7 @@
-"""Три независимых эксперта и один адресный повтор по запросу руководителя."""
+"""Three independent experts and one addressed recheck requested by the manager."""
 import json
 
-from framework import BaseOrchestrator, FilteredRegistry, SingleAgentRunner
+from framework import BaseOrchestrator, HandoffMessage, RoleSpec, FilteredRegistry, SingleAgentRunner
 from .experts import FINANCIAL, RISK, commercial_turn
 from .manager import DECIDE, MANAGER
 from .reports import Expert, ID, ProjectHandoff, Strict, validate_report
@@ -29,7 +29,7 @@ def collect(ep, role, supplier, number):
                      check=lambda m: validate_report(m, ep.env, supplier))
     if msg is None:
         raise ValueError("Некорректное заключение")
-    # Только хост на время этого синхронного вызова связывает запись с проверенным сообщением.
+    # Only the host binds the saved record to the validated handoff during this sync call.
     ep.ctx.pending_report = msg
     try:
         obs = FilteredRegistry(ep.registry, MANAGER).call("save_evaluation", {
@@ -81,8 +81,8 @@ class ProjectOrchestrator(BaseOrchestrator):
 
 
 def build_single(**limits):
-    prompt = DECIDE + """ Прочитай ТЗ и все три раздела каждого КП через get_requirements,
-get_technical_offer, get_financial_offer и get_supplier_terms. Для каждого поставщика вызови
-calculate_total_cost с обязательными сборами за партию и скидкой в базисных пунктах.
-Проверь точное количество, RAM, SSD, бюджет, предоплату, срок и безусловную гарантию."""
+    prompt = DECIDE + """ Read the tender and all three sections of each offer via get_requirements,
+get_technical_offer, get_financial_offer and get_supplier_terms. For each supplier call
+calculate_total_cost with mandatory batch fees and discount in basis points.
+Check exact quantity, RAM, SSD, budget, prepayment, delivery and unconditional warranty."""
     return SingleAgentRunner(prompt, approve=approve_action, **(LIMITS | limits))
