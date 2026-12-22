@@ -1,4 +1,4 @@
-"""Реестр инструментов чтения, расчёта стоимости и принятия решения."""
+"""Инструменты команды."""
 
 from dataclasses import asdict
 
@@ -8,10 +8,7 @@ from framework import READ, Registry
 from .manager import Purchase, register_manager_tools
 from .reports import Cost
 
-
 class RequirementsArgs(BaseModel):
-    """Чтение требований не принимает аргументов: тендер уже выбран средой."""
-
     model_config = ConfigDict(extra="forbid", strict=True)
 
 
@@ -23,22 +20,174 @@ class SupplierArgs(BaseModel):
     supplier_id: str = Field(min_length=1, description="Идентификатор поставщика из тендера")
 
 
+SupplierIdArgs = SupplierArgs
+
+
+class TotalCostArgs(BaseModel):
+    """Аргументы калькулятора полной стоимости.
+
+    Агент извлекает числа из финансового предложения и передаёт их сюда для
+    детерминированного расчёта (без угадывания итоговой суммы в тексте LLM).
+    """
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    supplier_id: str = Field(min_length=1, description="Идентификатор поставщика")
+    quantity: int = Field(ge=1, description="Количество единиц")
+    unit_price_rub: float = Field(ge=0, description="Цена за единицу, руб.")
+    delivery_cost_rub: float = Field(default=0, ge=0, description="Стоимость доставки, руб.")
+    delivery_included: bool = Field(default=False, description="Доставка уже включена в цену")
+    hidden_fees_rub: float = Field(default=0, ge=0, description="Сумма доп. платежей/скрытых расходов, руб.")
+    discount_percent: float = Field(default=0, ge=0, le=100, description="Скидка в процентах от стоимости товара")
+
+
+def _get_offer(ctx, supplier_id: str) -> dict:
+    """Возвращает предложение поставщика из состояния среды.
+
+    Поддерживает два контракта:
+    - P1 (текущий): env.offer_document()/snapshot() без offers; данные берём через env._offers.
+    - Ранний P2-контракт: snapshot()["offers"] как dict по supplier_id.
+    """
+    snapshot = ctx.env.snapshot()
+    offers = snapshot.get("offers")
+    if isinstance(offers, dict):
+        offer = offers.get(supplier_id)
+        if not isinstance(offer, dict):
+            raise ValueError(f"предложение поставщика {supplier_id!r} не найдено")
+        return offer
+
+    # P1 contract: structured offer objects stored in env.
+    env_offers = getattr(ctx.env, "_offers", None)
+    if isinstance(env_offers, dict) and supplier_id in env_offers:
+        offer = env_offers[supplier_id]
+        result = {"supplier_id": supplier_id}
+        for name in ("supplier_name", "name", "technical", "financial", "terms"):
+            if hasattr(offer, name):
+                result[name] = getattr(offer, name)
+        # If P1 stores numeric fields, expose them too.
+        for name in (
+            "quantity", "unit_price", "delivery_cost", "delivery_included",
+            "discount_percent", "prepayment_percent", "payment_terms", "hidden_fees",
+            "delivery_days", "warranty_years", "penalty_clause", "contract_exclusions",
+            "availability_note", "risk_notes", "price_notes", "currency",
+        ):
+            if hasattr(offer, name):
+                result[name] = getattr(offer, name)
+        return result
+
+    raise ValueError(f"предложение поставщика {supplier_id!r} не найдено")
+
+
+def _as_money(value, field_name: str) -> float:
+    """Преобразует денежное/числовое поле в float."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"поле {field_name} должно быть числом")
+    return float(value)
+
+
+def _calculate_total_cost(offer: dict) -> dict:
+    """Считает полную стоимость закупки по коммерческому предложению.
+
+    Учитывает: цена * количество, доставка (если не включена), явные скрытые
+    платежи (hidden_fees) и скидку discount_percent. Формула намеренно
+    прозрачная, чтобы её можно было проверить в тестах и объяснить на защите.
+    """
+    quantity = offer.get("quantity", 1)
+    if isinstance(quantity, bool) or not isinstance(quantity, int) or quantity < 1:
+        raise ValueError("поле quantity должно быть целым числом >= 1")
+
+    unit_price = _as_money(offer.get("unit_price", 0), "unit_price")
+    goods_cost = unit_price * quantity
+
+    delivery_cost = _as_money(offer.get("delivery_cost", 0), "delivery_cost")
+    delivery_included = bool(offer.get("delivery_included", False))
+    delivery_extra = 0.0 if delivery_included else delivery_cost
+
+    hidden_fees = offer.get("hidden_fees", [])
+    if hidden_fees is None:
+        hidden_fees = []
+    if not isinstance(hidden_fees, list):
+        raise ValueError("поле hidden_fees должно быть списком")
+    hidden_total = 0.0
+    normalized_fees = []
+    for fee in hidden_fees:
+        if not isinstance(fee, dict):
+            raise ValueError("каждый элемент hidden_fees должен быть объектом")
+        amount = _as_money(fee.get("amount", 0), "hidden_fees.amount")
+        name = str(fee.get("name", "дополнительный платёж"))
+        hidden_total += amount
+        normalized_fees.append({"name": name, "amount": amount})
+
+    discount_percent = _as_money(offer.get("discount_percent", 0), "discount_percent")
+    if not 0 <= discount_percent <= 100:
+        raise ValueError("discount_percent должен быть в диапазоне 0..100")
+    discount_amount = goods_cost * discount_percent / 100
+
+    subtotal = goods_cost + delivery_extra + hidden_total
+    total = subtotal - discount_amount
+    if total < 0:
+        total = 0.0
+
+    return {
+        "supplier_id": offer.get("supplier_id"),
+        "name": offer.get("name"),
+        "quantity": quantity,
+        "unit_price": unit_price,
+        "goods_cost": goods_cost,
+        "delivery_cost": delivery_cost,
+        "delivery_included": delivery_included,
+        "delivery_extra": delivery_extra,
+        "hidden_fees": normalized_fees,
+        "hidden_fees_total": hidden_total,
+        "discount_percent": discount_percent,
+        "discount_amount": discount_amount,
+        "subtotal_before_discount": subtotal,
+        "total_cost": total,
+    }
+
+
+def _calculate_total_cost_from_args(args: "TotalCostArgs") -> dict:
+    """Детерминированный расчёт полной стоимости из числовых компонентов."""
+    goods_cost = float(args.unit_price_rub) * int(args.quantity)
+    delivery_extra = 0.0 if args.delivery_included else float(args.delivery_cost_rub)
+    hidden_total = float(args.hidden_fees_rub)
+    discount_amount = goods_cost * float(args.discount_percent) / 100
+    subtotal = goods_cost + delivery_extra + hidden_total
+    total = max(0.0, subtotal - discount_amount)
+    return {
+        "supplier_id": args.supplier_id,
+        "quantity": args.quantity,
+        "unit_price_rub": float(args.unit_price_rub),
+        "goods_cost_rub": goods_cost,
+        "delivery_cost_rub": float(args.delivery_cost_rub),
+        "delivery_included": bool(args.delivery_included),
+        "delivery_extra_rub": delivery_extra,
+        "hidden_fees_rub": hidden_total,
+        "discount_percent": float(args.discount_percent),
+        "discount_amount_rub": discount_amount,
+        "subtotal_before_discount_rub": subtotal,
+        "total_cost_rub": total,
+    }
+
+
 def approve_action(tool, args, ctx):
-    """Каркас вызывает эту проверку перед опасным действием DANGEROUS."""
     if tool.name != "approve_purchase" or not isinstance(args, Purchase):
-        return False, "Неподдерживаемое опасное действие"
+        return False, "Unsupported action"
     candidates = getattr(ctx, "manager_offers", None)
     if candidates is not None and candidates[:1] != ((args.total_cost_rub, args.supplier_id),):
         return False, "Approve the first eligible offer at its verified cost"
     return ctx.env.authorize(args.receipt(ctx.env))
 
 
-def register_commercial_tools(registry: Registry) -> None:
-    """Добавляет чтение финансов и условий поставки, а также калькулятор."""
+def register_participant2_tools(registry: Registry) -> None:
+    """Registers Participant 2 READ tools (finance/risk/cost) in P3-compatible schema."""
+    existing = {s["name"] for s in registry.schemas()}
+    if {"get_financial_offer", "get_supplier_terms", "calculate_total_cost"}.issubset(existing):
+        return
 
     @registry.tool(
         "get_financial_offer",
-        "Read a supplier's financial offer document.",
+        "Return the financial offer document for a supplier.",
         SupplierArgs,
         kind=READ,
         scope="financial",
@@ -48,7 +197,7 @@ def register_commercial_tools(registry: Registry) -> None:
 
     @registry.tool(
         "get_supplier_terms",
-        "Read a supplier's delivery/terms document.",
+        "Return the delivery/terms document for a supplier.",
         SupplierArgs,
         kind=READ,
         scope="terms",
@@ -67,8 +216,7 @@ def register_commercial_tools(registry: Registry) -> None:
         return args.calculate().model_dump()
 
 
-def build_registry() -> Registry:
-    """Собирает общий реестр; доступ отдельных ролей ограничивает каркас."""
+def build_registry():
     registry = Registry()
     register_manager_tools(registry)
 
@@ -80,5 +228,22 @@ def build_registry() -> Registry:
     def get_technical_offer(ctx, args):
         return asdict(ctx.env.offer_document(args.supplier_id, "technical"))
 
-    register_commercial_tools(registry)
+    # Participant 2 READ tools (P3-compatible schema). Registered here for
+    # integrated runs; register_participant2_tools() is a safe alias.
+    existing = {s["name"] for s in registry.schemas()}
+    if "get_financial_offer" not in existing:
+        @registry.tool("get_financial_offer", "Read a supplier's financial offer document.", SupplierArgs, READ, "financial")
+        def get_financial_offer(ctx, args):
+            return asdict(ctx.env.offer_document(args.supplier_id, "financial"))
+
+    if "get_supplier_terms" not in existing:
+        @registry.tool("get_supplier_terms", "Read a supplier's delivery/terms document.", SupplierArgs, READ, "terms")
+        def get_supplier_terms(ctx, args):
+            return asdict(ctx.env.offer_document(args.supplier_id, "terms"))
+
+    if "calculate_total_cost" not in existing:
+        @registry.tool("calculate_total_cost", "Calculate total purchase cost from structured cost components.", Cost, READ, "financial")
+        def calculate_total_cost(ctx, args):
+            return args.calculate().model_dump()
+
     return registry

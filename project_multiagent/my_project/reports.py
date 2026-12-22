@@ -5,23 +5,20 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from framework import HandoffMessage
 from .technical import TechnicalResponseError, check_technical_evidence
 
-ID = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)] # Идентификатор тендера, поставщика и т.д.
-Amount = Annotated[int, Field(ge=0)] 
+ID = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+Amount = Annotated[int, Field(ge=0)]
 Expert = Literal["technical", "financial", "risk"]
 
 
-# Общие строгие правила
 class Strict(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid")
 
 
-# Обязательная доплата
 class Fee(Strict):
     label: ID
     amount_rub: Amount
 
 
-# Исходные данные для расчёта стоимости
 class Cost(Strict):
     quantity: int = Field(gt=0)
     unit_price_rub: Amount
@@ -36,7 +33,6 @@ class Cost(Strict):
                          total=subtotal - discount + fees)
 
 
-# Результат расчёта стоимости
 class Breakdown(Strict):
     subtotal: Amount
     discount: Amount
@@ -44,14 +40,12 @@ class Breakdown(Strict):
     total: Amount
 
 
-# Общая основа заключение экспертом
 class Report(Strict):
     tender_id: ID
     supplier_id: ID
     eligible: bool
 
 
-# Результат проверки одной характеристики
 class Finding(Strict):
     field: Literal["quantity", "ram_gb", "ssd_gb"]
     required: Amount
@@ -60,12 +54,10 @@ class Finding(Strict):
     evidence: str | None
 
 
-# Техническое задание с проверками характеристик
 class Technical(Report):
     findings: list[Finding] = Field(min_length=3, max_length=3)
 
 
-# Финансовое заключение
 class Financial(Report):
     total_cost_rub: Amount | None
     prepayment_pct: int | None = Field(ge=0, le=100)
@@ -82,14 +74,12 @@ def financial_eligible(report: Financial, requirements) -> bool:
     )
 
 
-# Заключение по условиям поставки
 class Risk(Report):
     delivery_days: Amount | None
     warranty_months: Amount | None
     notes: list[str]
 
 
-# Сообщение руководителю от эксперта
 class ProjectHandoff(HandoffMessage):
     sender: Expert
     recipient: Literal["manager"]
@@ -97,7 +87,6 @@ class ProjectHandoff(HandoffMessage):
     payload: Technical | Financial | Risk
 
 
-# Проверка содержимого заключения
 def validate_report(msg, env, supplier):
     p, req = msg.payload, env.requirements
     if (p.tender_id, p.supplier_id) != (env.tender_id, supplier):

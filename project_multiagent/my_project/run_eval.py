@@ -11,7 +11,17 @@ from .agents import ProjectOrchestrator, build_single
 from .env import ProjectEnv
 from .scenarios import SCENARIOS
 from .scripts import fake_multi, fake_single
-from .tools import approve_action, build_registry
+from .tools import approve_action, build_registry, register_participant2_tools
+
+
+def _build_registry():
+    registry = build_registry()
+    # build_registry() already registers P2 tools in current integration,
+    # but keep this call safe for isolated usage.
+    existing = {s["name"] for s in registry.schemas()}
+    if "calculate_total_cost" not in existing:
+        register_participant2_tools(registry)
+    return registry
 
 
 def print_comparison_report(summary: dict) -> str:
@@ -65,7 +75,7 @@ def run(out, k=2, *, live=False):
 
     summary = run_comparison(
         ProjectEnv,
-        build_registry,
+        _build_registry,
         SCENARIOS,
         ProjectOrchestrator(approve=approve_action),
         build_single(),

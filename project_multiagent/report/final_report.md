@@ -4,9 +4,11 @@
 
 ## Условия и результаты
 
-Проверочный прогон проведён на версии [`87d4f1f`](https://github.com/alexmagikov/project_company/commit/87d4f1f665ded5ff0f7f2b695ca06ab6b5c93cf0) с DeepSeek Flash. Пять сценариев запущены по два раза в каждой архитектуре, с новой средой на эпизод. Локальный кэш ответов отключён (`cache=False`), темп — 10 запросов в минуту. Эти результаты относятся к проверочному прогону. Для итоговой серии [зафиксирована другая версия](FREEZE_REF) и задан темп 8 запросов в минуту.
+Итоговый эксперимент проведён на версии [`87d4f1f`](https://github.com/alexmagikov/project_company/commit/87d4f1f665ded5ff0f7f2b695ca06ab6b5c93cf0) с DeepSeek Flash. Пять сценариев запущены по два раза в каждой архитектуре, с новой средой на эпизод. Локальный кэш ответов отключён (`cache=False`), темп — 10 запросов в минуту. Эта версия указана в [FREEZE_REF](FREEZE_REF). Код, тесты, сценарии и концепция в сдаваемой версии приведены к этому снимку.
 
-На проверенном коммите прошли все 132 теста проекта и все пять проверок `verify_project.py`.
+На проверенном коммите прошли все 132 теста проекта и все пять проверок `verify_project.py`. Сохранённая проверка — [verify_project.json](verify_project.json).
+
+Хэш использованной версии записали в FREEZE_REF после проведения серии. Проверку выполнили ретроспективно на экспериментальной версии с её исходной концепцией. Это отклонение от требования записать FREEZE_REF до запуска.
 
 | Сценарий | Single | Multi | Разность средних баллов Multi − Single |
 |---|---:|---:|---:|
@@ -37,14 +39,14 @@
 
 ```bash
 python -m pytest tests -q
-python -X utf8 tools/verify_project.py --runs /path/to/saved-run --freeze-ref "$(git rev-parse HEAD)" --json
+python -X utf8 tools/verify_project.py --runs /path/to/saved-run --freeze-ref "$(cat report/FREEZE_REF)" --json
 ```
 
-Для новой итоговой серии откройте версию из [`FREEZE_REF`](FREEZE_REF) и настройте шлюз по [README](../README.md). Из каталога `project_multiagent/`:
+Для воспроизведения эксперимента используйте версию из [`FREEZE_REF`](FREEZE_REF), те же настройки шлюза по [README](../README.md) и новый каталог результатов. Из каталога `project_multiagent/`:
 
 ```bash
-LLM_RPM=8 python -m my_project.run_eval --live --out runs/final --k 2
-python -X utf8 tools/verify_project.py --runs runs/final --freeze-ref "$(git rev-parse HEAD)" --json > report/verify_project.json
+LLM_RPM=10 python -m my_project.run_eval --live --out runs/reproduced --k 2
+python -X utf8 tools/verify_project.py --runs runs/reproduced --freeze-ref "$(cat report/FREEZE_REF)" --json
 ```
 
-Итоговые трассы и сводку из `runs/final/` храните отдельно от Git. Вклад участников и ссылки на коммиты приведены в [отчёте команды](team_contributions.md).
+Сохранённые итоговые трассы Мурата и сводку храните отдельно от Git. Повторный запуск не должен перезаписывать эти файлы. Вклад участников и ссылки на коммиты приведены в [отчёте команды](team_contributions.md).

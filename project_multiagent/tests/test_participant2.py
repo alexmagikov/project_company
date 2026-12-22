@@ -2,12 +2,12 @@
 
 from pydantic import BaseModel, ConfigDict
 
-from framework import BaseEnvironment, FakeLLM, InvariantCheck, Registry, ScenarioSpec, ToolContext
+from framework import BaseEnvironment, FakeLLM, InvariantCheck, Registry, ScenarioSpec
 from my_project.agents import build_single
 from my_project.experts import FINANCIAL, RISK
 from my_project.run_eval import print_comparison_report
 from my_project.scripts import fake_single
-from my_project.tools import register_commercial_tools
+from my_project.tools import _calculate_total_cost, register_participant2_tools
 from my_project.reports import Cost
 
 
@@ -79,31 +79,28 @@ def _scenario():
     )
 
 
-def test_calculate_total_cost_tool_includes_delivery_fees_and_discount():
-    env = TinyTenderEnv()
-    env.reset(_scenario())
-    registry = Registry()
-    register_commercial_tools(registry)
-
-    observation = registry.call("calculate_total_cost", {
+def test_calculate_total_cost_legacy_helper_includes_delivery_hidden_fees_and_discount():
+    offer = {
+        "supplier_id": "s2",
+        "name": "Supplier B",
         "quantity": 50,
-        "unit_price_rub": 68_000,
-        "discount_bps": 500,
-        "fees": [
-            {"label": "Delivery", "amount_rub": 100_000},
-            {"label": "Install", "amount_rub": 300_000},
-        ],
-    }, ToolContext(env))
+        "unit_price": 68_000,
+        "delivery_cost": 0,
+        "delivery_included": True,
+        "discount_percent": 5,
+        "hidden_fees": [{"name": "Install", "amount": 300_000}],
+    }
 
-    assert observation == {"result": {
-        "subtotal": 3_400_000,
-        "discount": 170_000,
-        "fees": 400_000,
-        "total": 3_630_000,
-    }}
+    result = _calculate_total_cost(offer)
+
+    assert result["goods_cost"] == 3_400_000
+    assert result["delivery_extra"] == 0
+    assert result["hidden_fees_total"] == 300_000
+    assert result["discount_amount"] == 170_000
+    assert result["total_cost"] == 3_530_000
 
 
-def test_calculate_total_cost_uses_discount_bps_and_fees():
+def test_calculate_total_cost_p3_schema_uses_discount_bps_and_fees():
     cost = Cost(
         quantity=50,
         unit_price_rub=68_000,
@@ -119,14 +116,15 @@ def test_calculate_total_cost_uses_discount_bps_and_fees():
     assert result["total"] == 3_530_000
 
 
-def test_register_commercial_tools_exposes_expected_read_tools():
+def test_register_participant2_tools_exposes_expected_read_tools():
     registry = Registry()
-    register_commercial_tools(registry)
+    register_participant2_tools(registry)
 
     schemas = {schema["name"]: schema for schema in registry.schemas()}
     assert set(schemas) == {"get_financial_offer", "get_supplier_terms", "calculate_total_cost"}
     assert "supplier_id" in schemas["get_financial_offer"]["input_schema"]["properties"]
     calc_props = schemas["calculate_total_cost"]["input_schema"]["properties"]
+    # P3 Cost schema
     assert {"quantity", "unit_price_rub", "discount_bps", "fees"}.issubset(calc_props.keys())
 
 
@@ -146,7 +144,7 @@ def test_financial_and_risk_roles_have_limited_rights():
 def test_build_single_runs_with_fakellm_and_calculates_total_cost():
     scenario = _scenario()
     registry = Registry()
-    register_commercial_tools(registry)
+    register_participant2_tools(registry)
 
     @registry.tool("get_requirements", "Return tender requirements", _Empty, kind="read", scope="requirements")
     def get_requirements(ctx, args):
