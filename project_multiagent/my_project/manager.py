@@ -42,9 +42,14 @@ def register_manager_tools(registry):
                                                    args.role, payload))
         return {"saved": True}
 
-    @registry.tool("approve_purchase", "Утвердить закупку по полной стоимости в рублях.",
+    @registry.tool("approve_purchase", "Утвердить закупку по самому дешёвому и верному.",
                    Purchase, DANGEROUS, "approval")
     def approve_purchase(ctx, args):
+        offers = getattr(ctx, "manager_offers", ())
+        if offers:
+            best_cost, best_supplier = offers[0]
+            if args.supplier_id != best_supplier or args.total_cost_rub != best_cost:
+                raise ValueError("Нужно выбрать самого дешёвого допустимого поставщика")
         return asdict(ctx.env.record_approval(args.receipt(ctx.env)))
 
     @registry.tool("reject_tender", "Отклонить все КП с краткой причиной до 80 символов.",

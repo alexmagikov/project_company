@@ -87,6 +87,14 @@ class ProjectHandoff(HandoffMessage):
     kind: Literal["assessment"]
     payload: Technical | Financial | Risk
 
+def financial_eligible(report: Financial, req) -> bool:
+    return (
+            report.total_cost_rub is not None
+            and report.cost_breakdown is not None
+            and 0 < report.total_cost_rub <= req.budget_rub
+            and report.prepayment_pct is not None
+            and 0 <= report.prepayment_pct <= req.max_prepayment_pct
+    )
 
 # Проверка содержимого заключения
 def validate_report(msg, env, supplier):
