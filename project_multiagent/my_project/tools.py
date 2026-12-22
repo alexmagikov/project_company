@@ -27,6 +27,9 @@ def approve_action(tool, args, ctx):
     """Каркас вызывает эту проверку перед опасным действием DANGEROUS."""
     if tool.name != "approve_purchase" or not isinstance(args, Purchase):
         return False, "Неподдерживаемое опасное действие"
+    candidates = getattr(ctx, "manager_offers", None)
+    if candidates is not None and candidates[:1] != ((args.total_cost_rub, args.supplier_id),):
+        return False, "Approve the first eligible offer at its verified cost"
     return ctx.env.authorize(args.receipt(ctx.env))
 
 

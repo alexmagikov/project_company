@@ -73,6 +73,15 @@ class Financial(Report):
     notes: list[str]
 
 
+def financial_eligible(report: Financial, requirements) -> bool:
+    return (
+        report.total_cost_rub is not None
+        and 0 < report.total_cost_rub <= requirements.budget_rub
+        and report.prepayment_pct is not None
+        and report.prepayment_pct <= requirements.max_prepayment_pct
+    )
+
+
 # Заключение по условиям поставки
 class Risk(Report):
     delivery_days: Amount | None
