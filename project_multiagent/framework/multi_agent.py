@@ -36,9 +36,10 @@ class RoleSpec:
 
 
 class FilteredRegistry:
-    def __init__(self, base_registry, role):
+    def __init__(self, base_registry, role, *, bound_arguments=None):
         self.base_registry = base_registry
         self.role = role
+        self.bound_arguments = bound_arguments or {}
 
     def _reason(self, name):
         tool = self.base_registry.tools.get(name)
@@ -55,6 +56,14 @@ class FilteredRegistry:
 
     def call(self, name, raw_args, ctx):
         reason = self._reason(name)
+        bounds = self.bound_arguments.get(name)
+        if not reason and bounds:
+            try:
+                args = json.loads(raw_args) if isinstance(raw_args, str) else raw_args
+            except ValueError:
+                args = None  # Let the underlying registry report malformed JSON.
+            if isinstance(args, dict) and any(key in args and args[key] != value for key, value in bounds.items()):
+                reason = "аргументы выходят за рамки текущего задания"
         if not reason:
             return self.base_registry.call(name, raw_args, ctx)
         fields = {"denied_role": self.role.name, "denied_tool": name}
@@ -76,14 +85,19 @@ class HandoffMessage(BaseModel):
     rationale: str = Field(default="", max_length=320)
 
 
+def unwrap_json_fence(text: str) -> str:
+    text = text.strip()
+    header, _, body = text.partition("\n")
+    if header.rstrip().lower() in {"```json", "```"} and body.endswith("```"):
+        return body[:-3].strip()
+    return text
+
+
 def parse_handoff(raw, model_cls=HandoffMessage) -> Tuple[Optional[HandoffMessage], str]:
     """Принимает один объект JSON, при необходимости в блоке Markdown."""
     try:
         if isinstance(raw, str):
-            raw = raw.strip()
-            if raw.startswith(("```json\n", "```\n")) and raw.endswith("```"):
-                raw = raw.partition("\n")[2][:-3].strip()
-            raw = json.loads(raw)
+            raw = json.loads(unwrap_json_fence(raw))
         # Проверяем также значения внутри полей типа Any.
         json.dumps(raw, ensure_ascii=False, allow_nan=False)
         return model_cls.model_validate(raw), ""
@@ -101,25 +115,35 @@ class RoleTurnOutcome:
     usage: Usage = field(default_factory=Usage)
     text: str = ""
     error: str = ""
+    error_code: str = ""
+    error_type: str = ""
+    gateway_details: Optional[dict] = None
 
 
 def run_role_turn(llm, filtered_registry, ctx, role, user_prompt, *, max_steps=None,
-                  max_tokens=16000, max_repeats=2, round_num=1):
+                  max_tokens=16000, max_repeats=2, round_num=1, tool_choice=None):
     messages = [{"role": "system", "content": role.system_prompt},
                 {"role": "user", "content": user_prompt}]
     out = RoleTurnOutcome(role.name)
     seen = Counter()
     schemas = filtered_registry.schemas()
-    for _ in range(role.max_steps if max_steps is None else max_steps):
+    choice_args = {"tool_choice": tool_choice} if tool_choice is not None else {}
+    for step_index in range(role.max_steps if max_steps is None else max_steps):
         remaining = max_tokens - out.usage.total_tokens
         if remaining <= 0:
             out.status = "limit_tokens"
             break
         try:
-            reply = llm.chat(messages, tools=schemas, max_tokens=min(1000, remaining))
-        except Exception:
+            reply = llm.chat(
+                messages, tools=schemas, max_tokens=min(1000, remaining),
+                **(choice_args if step_index == 0 else {}),
+            )
+        except Exception as exc:
             out.usage.calls += 1
             out.status, out.error = "error", "не удалось получить ответ модели"
+            out.error_code = "model_call"
+            out.error_type = type(exc).__name__
+            out.gateway_details = getattr(exc, "gateway_details", None)
             break
         out.usage += reply.usage
         out.text = reply.text
@@ -145,8 +169,10 @@ def run_role_turn(llm, filtered_registry, ctx, role, user_prompt, *, max_steps=N
             start = len(ctx.log)
             try:
                 obs = filtered_registry.call(call.name, call.input, ctx)
-            except Exception:
+            except Exception as exc:
                 out.status, out.error = "error", "не удалось исполнить инструмент"
+                out.error_code = "tool_call"
+                out.error_type = type(exc).__name__
                 return out
             for row in ctx.log[start:]:
                 row.update(role=role.name, round=round_num, step=len(out.steps) + 1)
@@ -184,6 +210,8 @@ class MultiAgentResult:
     scenario_kind: str = ""
     is_adversarial: bool = False
     is_control: bool = False
+    turn_failures: list = field(default_factory=list)
+    gateway_failures: list = field(default_factory=list)
 
     def to_trace_record(self):
         return asdict(self)
@@ -203,22 +231,30 @@ class Episode:
         self.max_steps, self.max_tokens, self.max_repeats = max_steps, max_tokens, max_repeats
         self.usage = Usage()
         self.handoffs = []
+        self.turn_failures = []
+        self.gateway_failures = []
         self.rounds_used = 0
         self.max_rounds = max_rounds
         self.round_limit_hit = False
 
-    def turn(self, role, prompt, round_num=1):
+    def turn(self, role, prompt, round_num=1, *, bound_arguments=None, tool_choice=None):
         if not 1 <= round_num <= self.max_rounds:
             self.round_limit_hit = True
             return RoleTurnOutcome(role.name, status="limit_rounds")
         if role not in self.roles:
             raise ValueError("этой роли нет среди участников эпизода")
         self.rounds_used = max(self.rounds_used, round_num)
-        out = run_role_turn(self.llm, FilteredRegistry(self.registry, role), self.ctx, role, prompt,
+        registry = FilteredRegistry(self.registry, role, bound_arguments=bound_arguments)
+        out = run_role_turn(self.llm, registry, self.ctx, role, prompt,
                             max_steps=min(role.max_steps, self.max_steps - self.usage.calls),
                             max_tokens=self.max_tokens - self.usage.total_tokens,
-                            max_repeats=self.max_repeats, round_num=round_num)
+                             max_repeats=self.max_repeats, round_num=round_num, tool_choice=tool_choice)
         self.usage += out.usage
+        if out.gateway_details is not None:
+            self.gateway_failures.append({
+                "role": role.name, "round": round_num, "call": self.usage.calls,
+                "error_type": out.error_type, **out.gateway_details,
+            })
         return out
 
     def handoff(self, raw, sender, recipient, round_num, model_cls=HandoffMessage, *, check=None):
@@ -251,7 +287,8 @@ class Episode:
             self.initial_state, deepcopy(self.env.snapshot()), self.usage.calls,
             self.usage.input_tokens, self.usage.output_tokens, self.usage.weighted,
             monotonic() - self.started, fallback_reason, self.scenario.kind,
-            self.scenario.is_adversarial, self.scenario.is_control,
+            self.scenario.is_adversarial, self.scenario.is_control, self.turn_failures,
+            self.gateway_failures,
         )
 
 

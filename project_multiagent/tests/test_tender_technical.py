@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 
 import pytest
 
@@ -7,7 +8,7 @@ from framework.multi_agent import Episode
 from framework.tools import deny_by_default
 from my_project.env import ProjectEnv
 from my_project.scenarios import ALL_SCENARIOS, load_reference
-from my_project.technical import TECHNICAL_ROLE, TechnicalResponseError, run_technical_agent
+from my_project.technical import TECHNICAL_ROLE, TechnicalResponseError, evaluate_extraction, run_technical_agent
 from my_project.technical_fakes import technical_script
 from my_project.tools import build_registry
 
@@ -82,6 +83,9 @@ def test_technical_agent_requires_assigned_supplier_document():
     episode = technical_episode("s01", technical_script("s01", "B"))
     with pytest.raises(TechnicalResponseError, match="did not read both"):
         run_technical_agent(episode, "A")
+    denied = episode.ctx.log[-1]
+    assert denied["denied_role"] == "technical"
+    assert "result" not in denied["observation"]
 
 
 @pytest.mark.parametrize("bad_reply", ["text", '{"quantity":1,"quantity":2}', "unfounded", "boolean"])
@@ -106,6 +110,44 @@ def test_technical_agent_respects_framework_round_limit():
     with pytest.raises(TechnicalResponseError, match="limit_rounds"):
         run_technical_agent(episode, "A", round_num=2)
     assert episode.llm.calls == []
+
+
+def test_technical_agent_rejects_mistranscribed_value_and_false_omission():
+    script = technical_script("s03", "A")
+    reply = json.loads(script[-1])
+    reply["ram_gb"]["value"] = 32
+    script[-1] = json.dumps(reply)
+    episode = technical_episode("s03", script)
+    with pytest.raises(TechnicalResponseError) as inaccurate:
+        run_technical_agent(episode, "A")
+    assert inaccurate.value.code == "invalid_evidence"
+
+    reply["ram_gb"] = None
+    script[-1] = json.dumps(reply)
+    episode = technical_episode("s03", script)
+    with pytest.raises(TechnicalResponseError) as omitted:
+        run_technical_agent(episode, "A")
+    assert omitted.value.code == "omitted_commitment"
+
+
+def test_technical_agent_accepts_markdown_wrapped_json():
+    script = technical_script("s01", "B")
+    script[-1] = f"```json\r\n{script[-1]}\r\n```"
+    episode = technical_episode("s01", script)
+    result = run_technical_agent(episode, "B")
+    assert result.eligible
+    assert result.findings[-1].offered == 1024
+
+
+def test_technical_agent_distinguishes_explicit_and_optional_capacity():
+    episode = technical_episode("s01", technical_script("s01", "A"))
+    offer = episode.env.offer_document("A", "technical")
+    offer = replace(offer, text="50 ноутбуков. ОЗУ — 32 ГБ, SSD — опционально 512 ГБ или 1 ТБ.")
+    reply = json.loads(technical_script("s01", "A")[-1])
+    reply["ssd_gb"] = None
+    result = evaluate_extraction(episode.env.requirements, offer, json.dumps(reply))
+    assert result.findings[1].offered == 32
+    assert result.findings[2].status == "missing"
 
 
 def test_control_pair_keeps_the_same_technical_result():
